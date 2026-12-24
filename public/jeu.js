@@ -208,9 +208,10 @@ async function auBuzzer(p,n){await manche(p,'Au buzzer','Le premier qui buzze r�
    else{hors.add(qui);if(rep!=null)fautes.push(rep);SONS.rate();const m=mot('autreRate');annonce(rep==null?'Trop tard !':'Raté !',hors.size<4?m:'');if(hors.size<4){await prete(p,m);dire(m)}await pause(p,hors.size<4?Math.max(1200,duree(m)+150):1200);plan('hote',true);if(hors.size>3)break;$('annonce').textContent='';montreRep(null);J.forEach(j=>j.bz=false)}
   }
   if(!trouve){texte(q);montreRep(r);revele(b);await reaction(p,false,'Personne !','tard')}}}
+const compteBombe=(k,n)=>{$('compte').textContent=`Bombe ${k} sur ${n}`}, resteBombes=r=>r>1?` Encore ${r} bombes !`:r?' Encore une bombe !':' C\'était la dernière !';
 async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la refiler au voisin. Elle explose sans prévenir !');
  const ordre=[1,0,2,3];let o=Math.floor(Math.random()*4);
- for(let k=0;k<n;k++){net();plan('bombe');let fin=T+hasard(30000,60000),vit=true,prolongee=false;bo.x=.5;bo.y=-.3;
+ for(let k=0;k<n;k++){net();plan('bombe');compteBombe(k+1,n);let fin=T+hasard(30000,60000),vit=true,prolongee=false;bo.x=.5;bo.y=-.3;
   const bat=()=>{if(p!==partie||!vit)return;SONS.tic();apres(hasard(260,420),bat)};bat(); // rythme irrégulier : il ne trahit pas la fin
   // Annonce à qui passe la bombe, avant que sa question apparaisse
   const passer=async()=>{const moi=ordre[o%4]===0,m=mot('atoi');if(moi)await prete(p,m);etatBombe(ordre[o%4],ordre[(o+1)%4],'passe');if(moi)dire(m);await pause(p,moi?Math.max(1100,duree(m)+100):1100);if(!prolongee&&fin-T<4000){prolongee=true;fin=T+5000}};await passer();
@@ -218,7 +219,7 @@ async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la re
    if(i){touches(false);$('reponses').classList.add('attente');await pause(p,Math.min(Math.max(duree(q)+250,hasard(1300,2600)*TEMPS[i]*[1.25,1,.8][nv]),Math.max(50,fin-T)));v=Math.random()<[.7,.8,.9][nv]?b:autreQue(b)}
    else{touches(true);const a=await attend('rep',Math.max(50,fin-T),false);verif(p);v=a.v;touches(false)}
    if(T>=fin||v==null)break;marque(v);if(v===b){SONS.juste();$('tour').textContent=i?'Bonne réponse !':'BIEN JOUÉ !';await pause(p,650);o++;await passer()}else{SONS.rate();$('tour').textContent=i?'Raté, encore une question':'RATÉ ! ENCORE À TOI';await pause(p,1100)}}
-  vit=false;chut();const i=ordre[o%4];touches(false);porteur=-1;net();SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';J[i].suie=J[i].triste=true;gagne(i,-300);scores();const m=mot('boum');annonce('Boum !',m);navigator.vibrate?.(200);await Promise.all([pause(p,900),prete(p,m)]);plan(i);dire(m);texte(i?`${J[i].n} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.');await pause(p,2400);o++}}
+  vit=false;chut();const i=ordre[o%4];touches(false);porteur=-1;net();SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';J[i].suie=J[i].triste=true;gagne(i,-300);scores();const m=mot('boum');annonce('Boum !',m);navigator.vibrate?.(200);await Promise.all([pause(p,900),prete(p,m)]);plan(i);dire(m);texte((i?`${J[i].n} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.')+resteBombes(n-k-1));await pause(p,2400);o++}}
 async function lePodium(p,cle,avant){net();const c=[...J].sort((a,b)=>b.s-a.s),rang=J.filter(j=>j.s>J[0].s).length+1,moi=rang===1;ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
  const rec=cle?lire('record-'+cle,0):0,neuf=cle&&J[0].s>rec;if(neuf)ecrire('record-'+cle,J[0].s);
  ecranScores('Classement final',avant,neuf?`Nouveau record : ${J[0].s} points !`:'');annonce(moi?'Tu as gagné !':`${c[0].n} gagne !`);const m=moi?'Victoire ! Tu les as tous battus !':`Victoire de ${c[0].n} ! On se retrouve pour la revanche ?`;await prete(p,m);dire(m);

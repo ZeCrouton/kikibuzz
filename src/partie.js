@@ -242,10 +242,11 @@ export class Partie {
     const maintenant = this.horloge.maintenant;
     const suivant = id => { const l = this.presents(), k = this.joueurs().findIndex(j => j.id === id); return (this.joueurs().slice(k + 1).find(j => j.present) ?? l[0])?.id; };
     let id = null;
-    for (let k = 0; k < (this.longueur > 5 ? 6 : 4); k++) {
+    const total = this.longueur > 5 ? 6 : 4;
+    for (let k = 0; k < total; k++) {
       await this.assezDeMonde();
       if (!this.joueur(id)?.present) id = this.tire(this.presents()).id;
-      this.scene('meche');
+      this.scene('meche', { numero: k + 1, total });
       let fin = maintenant() + MECHE + this.hasard() * MECHE, prolongee = false, explose = false;
       // Annonce à qui passe la bombe, avant que sa question apparaisse
       const passer = async de => {
@@ -277,7 +278,7 @@ export class Partie {
       }
       this.gagne(this.joueur(id), -300);
       const mot = this.mot('boum');
-      this.scene('boum', { id, mot }, 150);
+      this.scene('boum', { id, mot, reste: total - k - 1 }, 150);
       await this.pause(150 + 900 + Math.max(2400, duree(mot) + 400));
       id = suivant(id);
     }

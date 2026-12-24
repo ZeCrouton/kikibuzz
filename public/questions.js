@@ -189,7 +189,10 @@ globalThis.QUESTIONS={
 ["Quel animal figure sur le maillot des équipes de France ?", "Le coq", "L'aigle", "Le lion", "Le taureau"],
 ["Comment appelle-t-on la peur des espaces clos ?", "La claustrophobie", "L'agoraphobie", "L'arachnophobie", "L'aquaphobie"],
 ["En France, qui vient chercher les dents de lait sous l'oreiller ?", "La petite souris", "Le père Noël", "Le marchand de sable", "Les cloches"],
-["Qui apporte une galette et un petit pot de beurre à sa grand-mère ?", "Le Petit Chaperon rouge", "Blanche-Neige", "Gretel", "Boucle d'or"]
+["Qui apporte une galette et un petit pot de beurre à sa grand-mère ?", "Le Petit Chaperon rouge", "Blanche-Neige", "Gretel", "Boucle d'or"],
+["Quel groupe de rap a chanté « Je danse le mia » ?", "IAM", "NTM", "113", "Sexion d'Assaut"],
+["Quelle est la plus grosse planète du système solaire ?", "Jupiter", "Saturne", "La Terre", "Neptune"],
+["Avec quelle céréale fait-on le pop-corn ?", "Le maïs", "Le blé", "Le riz", "L'avoine"]
 ],
 "buzz":[
 ["Les singes de dessins animés m'adorent, je pousse en régime et ma peau fait glisser les étourdis. Je suis…", "La banane", "Le kiwi", "L'ananas", "La mangue"],
@@ -238,7 +241,8 @@ globalThis.QUESTIONS={
 ["Je suis jaune, je suis acide, et je te fais grimacer quand tu me croques. Je suis…", "Le citron", "La banane", "L'ananas", "Le maïs"],
 ["Je vis en Afrique, je mange des charognes, et mon cri ressemble à un rire. Je suis…", "La hyène", "Le vautour", "Le chacal", "Le babouin"],
 ["Je suis un jeu, on me joue avec des lettres, et le mot compte triple rend tout le monde jaloux. Je suis…", "Le Scrabble", "Le pendu", "Les mots croisés", "Le Monopoly"],
-["Je suis barbu, je passe par la cheminée, et je ne travaille qu'une nuit par an. Je suis…", "Le père Noël", "Le ramoneur", "Le pirate", "Merlin"]
+["Je suis barbu, je passe par la cheminée, et je ne travaille qu'une nuit par an. Je suis…", "Le père Noël", "Le ramoneur", "Le pirate", "Merlin"],
+["Je suis petit, je me roule en boule quand j'ai peur, et personne n'a envie de me caresser. Je suis…", "Le hérisson", "Le lapin", "Le mulot", "La taupe"]
 ],
 "bombe":[
 ["7 fois 8 ?", "56", "54", "63", "48"],
@@ -348,6 +352,18 @@ globalThis.QUESTIONS={
 ["L'arme de Cupidon ?", "L'arc", "L'épée", "La lance", "Le marteau"],
 ["Le sport de Zidane ?", "Le football", "Le rugby", "Le tennis", "Le judo"],
 ["Le liquide que donne la vache ?", "Le lait", "Le miel", "Le jus", "Le vin"],
-["Le jeu de boules du sud de la France ?", "La pétanque", "Le bowling", "Le billard", "Le golf"]
+["Le jeu de boules du sud de la France ?", "La pétanque", "Le bowling", "Le billard", "Le golf"],
+["5 fois 13 ?", "65", "60", "70", "55"],
+["La moitié de 62 ?", "31", "32", "30", "36"],
+["Combien d'yeux a un cyclope ?", "1", "2", "3", "4"],
+["La couleur du ciel sans nuages ?", "Bleu", "Vert", "Rouge", "Violet"],
+["Combien de joueurs dans un match de tennis en simple ?", "2", "4", "1", "3"],
+["Combien de mousquetaires dans le titre de Dumas ?", "3", "4", "5", "7"],
+["Combien de saisons dans une année ?", "4", "3", "5", "12"],
+["Le pays des tulipes et des moulins ?", "Les Pays-Bas", "La Suisse", "L'Autriche", "La Pologne"],
+["Le pays des mariachis ?", "Le Mexique", "L'Argentine", "Cuba", "Le Portugal"],
+["Le pays du tango ?", "L'Argentine", "Le Portugal", "Cuba", "Le Mexique"],
+["L'animal que le Petit Prince apprivoise ?", "Le renard", "Le loup", "L'ours", "Le lapin"],
+["On la pose sur la tête du roi ?", "La couronne", "La casquette", "La cagoule", "La perruque"]
 ]
 };

@@ -50,7 +50,7 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 @keyframes eclair{from{opacity:.95}}
 </style>
 <div id="plateau"><canvas id="scene" aria-label="Le présentateur sur son plateau"></canvas><canvas id="fx" aria-hidden="true"></canvas>
-  <ul id="joueurs" hidden></ul><p id="annonce" role="status"></p><div id="eclair"></div><button id="sortir" hidden>Quitter</button><button id="installer" hidden>Installer</button></div>
+  <ul id="joueurs" hidden></ul><p id="annonce" role="status"></p><div id="eclair"></div><p id="compte"></p><button id="sortir" hidden>Quitter</button><button id="installer" hidden>Installer</button></div>
 
 <style>
 #ecran{background:var(--encre);border-top:4px solid var(--or);padding:12px 14px 14px;position:relative}
@@ -62,7 +62,9 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #reponses.cache div{background:#2a1c6b;color:transparent}
 #reponses.cache svg{opacity:.35}
 #reponses.attente div:not(.choisi){opacity:.38}
-#tour{display:none}
+#tour,#compte{display:none}
+.bombe #compte{display:block;position:absolute;left:8px;top:46px;background:var(--encre);border-radius:999px;padding:6px 12px;font:900 14px/1 Lexend,sans-serif;color:var(--or)}
+.bombe #joueurs.deux~#compte{top:82px}
 /* Manche de la bombe : jaune et lumineux quand c'est à toi, sombre avec un mot d'attente sinon */
 .bombe #tour{display:flex;align-items:center;justify-content:center;height:42px;border-radius:12px;font:900 21px/1 Lexend,sans-serif;background:var(--k,#33227f);color:var(--encre);white-space:nowrap;overflow:hidden}
 .bombe #question{height:46px;font-size:19px;justify-content:center;text-align:center}
