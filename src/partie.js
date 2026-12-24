@@ -13,14 +13,25 @@ export const ENCHAINER = 300;    // avance des scènes sans enjeu de vitesse
 export const RATTRAPAGE = 400;   // attend les buzz plus rapides mais arrivés plus tard
 const MARGE = 600;               // retard réseau toléré en fin de chronomètre
 const TOUS_REPONDENT = 10000, REPONSE_BUZZ = 5000, CHOIX_VICTIME = 6000, FIN_LECTURE = 4500;
+const MECHE = 30000, PASSAGE = 1100; // la bombe dure de 30 à 60 s ; temps d'annonce du porteur suivant
 
 export class Arret extends Error {}
 
-const HORLOGE = { maintenant: () => Date.now(), minuter: (f, ms) => setTimeout(f, ms), annuler: id => clearTimeout(id) };
+// Chez Cloudflare, Date.now() peut rester figé entre deux messages et un minuteur peut sonner un peu tôt.
+// Un minuteur échu fait donc avancer l'heure au moins jusqu'à son échéance.
+export function creerHorloge({ lire = () => Date.now(), poser = setTimeout, retirer = clearTimeout } = {}) {
+  let plancher = 0;
+  const maintenant = () => Math.max(lire(), plancher);
+  return {
+    maintenant,
+    minuter: (f, ms) => { const due = maintenant() + ms; return poser(() => { plancher = Math.max(plancher, due); f(); }, ms); },
+    annuler: id => retirer(id),
+  };
+}
 
 export class Partie {
   // joueurs() : tous les joueurs de la salle, dans l'ordre d'arrivée : {id, nom, score, present}
-  constructor({ joueurs, diffuser, longueur = 5, vues = {}, hasard = Math.random, horloge = HORLOGE }) {
+  constructor({ joueurs, diffuser, longueur = 5, vues = {}, hasard = Math.random, horloge = creerHorloge() }) {
     Object.assign(this, { joueurs, diffuser, longueur, hasard, horloge });
     this.vues = { qcm: new Set(vues.qcm), buzz: new Set(vues.buzz), bombe: new Set(vues.bombe) };
     this.numero = 0;
@@ -39,8 +50,9 @@ export class Partie {
   pioche(type) {
     const L = QUESTIONS[type], vues = this.vues[type];
     let reste = L.map((_, i) => i).filter(i => !vues.has(i));
-    if (!reste.length) { vues.clear(); reste = L.map((_, i) => i); }
+    if (!reste.length) { const d = this.derniere?.[type]; vues.clear(); reste = L.map((_, i) => i).filter(i => i !== d); }
     const i = this.tire(reste);
+    (this.derniere ??= {})[type] = i;
     vues.add(i);
     const [q, bonne, ...autres] = L[i], r = this.melange([bonne, ...autres]);
     return { i, q, r, b: r.indexOf(bonne) };
@@ -52,13 +64,13 @@ export class Partie {
     return a;
   }
 
-  // Attend une échéance, ou que complet() soit vrai. recu(joueur, message) traite les messages.
+  // Attend une échéance (renvoie 'temps'), ou que complet() soit vrai (renvoie 'complet'). recu(joueur, message) traite les messages.
   attendre(echeance, recu = () => {}, complet = () => false) {
     if (this.finie) return Promise.reject(new Arret());
     return new Promise((ok, ko) => {
-      const o = { recu, verifier: () => { if (complet()) finir(ok); }, stop: () => finir(ko, new Arret()), avancer: h => { if (h < fin) armer(h); } };
+      const o = { recu, verifier: () => { if (complet()) finir(ok, 'complet'); }, stop: () => finir(ko, new Arret()), avancer: h => { if (h < fin) armer(h); } };
       let fin, minuteur;
-      const armer = h => { fin = h; this.horloge.annuler(minuteur); minuteur = this.horloge.minuter(() => finir(ok), Math.max(0, h - this.horloge.maintenant())); };
+      const armer = h => { fin = h; this.horloge.annuler(minuteur); minuteur = this.horloge.minuter(() => finir(ok, 'temps'), Math.max(0, h - this.horloge.maintenant())); };
       const finir = (f, x) => { if (!this.attentes.delete(o)) return; this.horloge.annuler(minuteur); f(x); };
       this.attentes.add(o);
       this.attente = o;
@@ -229,22 +241,33 @@ export class Partie {
       await this.assezDeMonde();
       if (!this.joueur(id)?.present) id = this.tire(this.presents()).id;
       this.scene('meche');
-      let fin = maintenant() + 25000 + this.hasard() * 25000, prolongee = false;
-      while (maintenant() < fin) {
-        if (!this.joueur(id)?.present) { id = suivant(id); if (id === undefined) throw new Arret(); }
+      let fin = maintenant() + MECHE + this.hasard() * MECHE, prolongee = false, explose = false;
+      // Annonce à qui passe la bombe, avant que sa question apparaisse
+      const passer = async de => {
+        this.scene('passage', { id, de, suivant: suivant(id) }, 100);
+        await this.pause(100 + PASSAGE);
+        // Une seule fois : celui qui la reçoit in extremis a le temps de lire et de répondre
+        if (!prolongee && fin - maintenant() < 4000) { prolongee = true; fin = maintenant() + 5000; }
+      };
+      await passer(null);
+      while (!explose) {
+        if (!this.joueur(id)?.present) {
+          const de = id;
+          id = suivant(id);
+          if (id === undefined) throw new Arret();
+          await passer(de);
+        }
         const { i, q, r, b } = this.pioche('bombe'), n = ++this.numero;
         let v = null;
-        this.scene('tour', { n, i, id, q, r });
-        await this.attendre(fin, (j, m) => {
+        this.scene('tour', { n, i, id, suivant: suivant(id), q, r });
+        const issue = await this.attendre(fin, (j, m) => {
           if (m.t === 'rep' && m.n === n && j.id === id && v === null && [0, 1, 2, 3].includes(m.v)) v = m.v;
         }, () => v !== null || !this.joueur(id)?.present);
-        if (v === null) continue; // explosion, ou porteur parti : la bombe passe sans pénalité
+        // C'est la fin du minuteur qui fait exploser, jamais une comparaison d'heures : sinon les questions défilent
+        if (v === null) { explose = issue === 'temps'; continue; }
         this.scene('verdict', { id, v, ok: v === b }, 60);
-        await this.pause(v === b ? 480 : 760);
-        if (v !== b) continue;
-        id = suivant(id);
-        // Une seule fois : celui qui reçoit la bombe in extremis a le temps de lire sa question
-        if (!prolongee && fin - maintenant() < 2500) { prolongee = true; fin = maintenant() + 3500; }
+        await this.pause(v === b ? 650 : 1100);
+        if (v === b) { const de = id; id = suivant(id); await passer(de); } else if (maintenant() >= fin) explose = true;
       }
       this.gagne(this.joueur(id), -300);
       const mot = this.mot('boum');

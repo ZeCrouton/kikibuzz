@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculerDecalage } from '../public/synchro.js';
 import { trancher } from '../src/arbitre.js';
-import { Partie, Arret } from '../src/partie.js';
+import { Partie, Arret, creerHorloge } from '../src/partie.js';
 
 // Horloge virtuelle : une partie de cinq minutes se joue en un instant
 function horlogeVirtuelle() {
@@ -103,6 +103,18 @@ test('réponses hors tour, en double ou invalides ignorées ; temps truqué born
   assert.ok(s.de('bilan').every(x => x.res.find(r => r.id === 1).v === null));
   const p = new Partie({ joueurs: () => [], diffuser() {}, horloge: { maintenant: () => 10000 } });
   assert.equal(p.temps(1, 2000, 10000), 5500); assert.equal(p.temps(NaN, 9000, 10000), 1000); assert.equal(p.temps(99999, 9000, 10000), 1150);
+});
+// Le bug du 24/12 : minuteur en avance ou heure figée, et les questions de la bombe défilaient sans fin
+for (const [nom, avance, figee] of [['minuteur en avance de 1 ms', 1, false], ['heure figée entre les messages', 0, true]]) test(`bombe : ${nom}, aucune rafale`, async () => {
+  let t = 1e6, lu = 1e6, n = 0, fini = false; const file = new Map(), tours = [], js = [1, 2, 3].map(id => ({ id, nom: 'J' + id, score: 500, present: true }));
+  const poser = (f, ms, reseau) => { file.set(++n, { f, reseau, t: t + Math.max(0, ms) }); return n; };
+  const horloge = creerHorloge({ lire: () => figee ? lu : t, poser: (f, ms) => poser(f, ms - avance), retirer: id => file.delete(id) });
+  const p = new Partie({ joueurs: () => js, horloge, diffuser: m => { if (m.k === 'tour') { tours.push(t); if (Math.random() < .8) poser(() => p.recevoir(js.find(j => j.id === m.id), { t: 'rep', n: m.n, v: Math.floor(Math.random() * 4), rt: 1 }), 900, true); } } });
+  const sync = () => { if (!fini) poser(sync, 1700, true); }; sync();
+  p.bombe().finally(() => { fini = true; });
+  for (let k = 0; k < 20000 && !fini; k++) { await new Promise(r => setImmediate(r)); const [id, e] = [...file].sort((a, b) => a[1].t - b[1].t || a[0] - b[0])[0] ?? []; if (!e) continue; file.delete(id); t = Math.max(t, e.t); if (e.reseau) lu = t; e.f(); }
+  assert.ok(fini); assert.ok(tours.length < 300);
+  for (let i = 1; i < tours.length; i++) assert.ok(tours[i] - tours[i - 1] > 800, 'deux questions trop rapprochées');
 });
 test('200 parties au hasard sans blocage', async () => {
   let finies = 0;

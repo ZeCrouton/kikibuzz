@@ -93,7 +93,7 @@ let AC=null; const son=()=>$('son').value;
 let muet=false, discret=false; const ouvreSon=()=>{try{AC??=new(window.AudioContext||webkitAudioContext)();AC.resume()}catch{}};
 const note=(f,d,o={})=>{if(!AC||discret||son()=='non')return;const t=AC.currentTime+(o.a||0),s=AC.createOscillator(),g=AC.createGain();s.type=o.t||'square';s.frequency.setValueAtTime(f,t);if(o.f)s.frequency.exponentialRampToValueAtTime(o.f,t+d);g.gain.setValueAtTime(o.v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(AC.destination);s.start(t);s.stop(t+d)};
 const souffle=(d,v=.4)=>{if(!AC||discret||son()=='non')return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.frequency.value=900;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start()};
-const SONS={buzz:()=>{note(190,.45,{t:'sawtooth',v:.12});note(196,.45,{v:.08})},bien:()=>[523,659,784,1047].forEach((f,i)=>note(f,.3,{a:i*.08,t:'triangle',v:.16})),rate:()=>{note(240,.7,{f:90,t:'sawtooth',v:.1})},tic:()=>note(900,.05,{t:'triangle',v:.08}),passe:()=>note(300,.2,{f:900,t:'triangle',v:.12}),boum:()=>{souffle(1.1,.7);note(120,.9,{f:30,t:'sine',v:.4})},manche:()=>[392,392,523,659,784].forEach((f,i)=>note(f,i==4?.7:.16,{a:i*.13,t:'sawtooth',v:.07}))};
+const SONS={buzz:()=>{note(190,.45,{t:'sawtooth',v:.12});note(196,.45,{v:.08})},bien:()=>[523,659,784,1047].forEach((f,i)=>note(f,.3,{a:i*.08,t:'triangle',v:.16})),juste:()=>[784,1047].forEach((f,i)=>note(f,.16,{a:i*.07,t:'triangle',v:.14})),rate:()=>{note(240,.7,{f:90,t:'sawtooth',v:.1})},tic:()=>note(900,.05,{t:'triangle',v:.08}),passe:()=>note(300,.2,{f:900,t:'triangle',v:.12}),alerte:()=>[0,.13,.26].forEach(a=>note(990,.1,{a,v:.13})),boum:()=>{souffle(1.1,.7);note(120,.9,{f:30,t:'sine',v:.4})},manche:()=>[392,392,523,659,784].forEach((f,i)=>note(f,i==4?.7:.16,{a:i*.13,t:'sawtooth',v:.07}))};
 // Voix du présentateur : chaque réplique est un morceau de voix/lotN.mp3, retrouvé par son texte (voir voix.js)
 const BRUT={}, SONORE=new Map; let voix=null, micro=null, onde=null, bouche=0;
 const parole=()=>son()=='tout'&&!muet&&!!AC;
@@ -119,8 +119,8 @@ const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem('kikibuzz-'+k)??lo
 // Pioche sans répétition, retenue d'une partie à l'autre
 function pioche(type){const L=QUESTIONS[type];let vues=lire('vues-'+type,[]);let reste=L.map((_,i)=>i).filter(i=>!vues.includes(i));if(!reste.length){vues=[];reste=L.map((_,i)=>i)}const i=tire(reste);ecrire('vues-'+type,[...vues,i]);const[q,bon,...x]=L[i],r=melange([bon,...x]);return{q,r,b:r.indexOf(bon)}}
 let ecoute=null; const presse=(v,t=performance.now())=>{if(ecoute)ecoute(v,t)};
-document.querySelectorAll('.touche').forEach(b=>{b.addEventListener('pointerdown',e=>presse(+b.dataset.i,e.timeStamp));b.addEventListener('click',()=>presse(+b.dataset.i))});
-$('buzz').addEventListener('pointerdown',e=>presse('buzz',e.timeStamp)); $('buzz').addEventListener('click',()=>presse('buzz'));
+document.querySelectorAll('.touche').forEach(b=>{b.addEventListener('pointerdown',e=>presse(+b.dataset.i,e.timeStamp));b.addEventListener('click',e=>{if(!e.detail)presse(+b.dataset.i)})});
+$('buzz').addEventListener('pointerdown',e=>presse('buzz',e.timeStamp)); $('buzz').addEventListener('click',e=>{if(!e.detail)presse('buzz')}); // clic sans doigt : clavier seulement, sinon un doigt qui se relève répondrait à la question suivante
 addEventListener('keydown',e=>{if(!$('titre').hidden)return;const i='1234'.indexOf(e.key);if(i>=0&&!document.querySelector(`.touche[data-i="${i}"]`).disabled)presse(i)});
 const touches=on=>{$('reponses').classList.remove('attente');document.querySelectorAll('.touche').forEach(b=>b.disabled=!on);if(on)document.querySelectorAll('[data-i]').forEach(b=>b.classList.remove('bas','non','oui','choisi'))};
 const buzzer=on=>{$('buzz').disabled=!on;$('buzz').classList.toggle('pret',on);if(on)$('buzz').classList.remove('bas')};
@@ -128,14 +128,20 @@ const buzzer=on=>{$('buzz').disabled=!on;$('buzz').classList.toggle('pret',on);i
 const attend=(type,ms,visible=true)=>new Promise(r=>{const d=T,c={d,ms};if(visible)chrono=c;const fin=v=>{annule(f);if(ecoute===g)ecoute=null;if(chrono===c)chrono=null;r({v,rt:T-d})},g=v=>{if((v==='buzz')===(type==='buzz'))fin(v)},f=apres(ms,()=>fin(null));ecoute=g});
 const annonce=(t,petit='')=>{const a=$('annonce');a.textContent=t;if(petit){const e=document.createElement('small');e.textContent=petit;a.append(e)}a.classList.remove('va');void a.offsetWidth;a.classList.add('va')};
 const flash=()=>{if(calme)return;const e=$('eclair');e.classList.remove('va');void e.offsetWidth;e.classList.add('va')};
-function scores(){$('joueurs').classList.toggle('deux',J.length>4);$('joueurs').style.setProperty('--n',Math.min(4,J.length));$('sortir').classList.toggle('deux',J.length>4);$('joueurs').innerHTML=J.map(j=>`<li style="--k:${j.k}" class="${j.on?'actif':''}${j.absent?' absent':''}"><span>${j.n}</span><b>${j.s}</b>${j.gain?`<i>${j.gain>0?'+':'−'}${Math.abs(j.gain)}</i>`:''}</li>`).join('');J.forEach(j=>j.gain=0)}
+function scores(){$('joueurs').classList.toggle('deux',J.length>4);$('joueurs').style.setProperty('--n',Math.min(4,J.length));$('sortir').classList.toggle('deux',J.length>4);$('joueurs').innerHTML=J.map(j=>`<li style="--k:${j.k}" class="${j.porte?'porteur':j.on?'actif':''}${j.suit?' prochain':''}${j.absent?' absent':''}"><span>${j.n}</span><b>${j.s}</b>${j.gain?`<i>${j.gain>0?'+':'−'}${Math.abs(j.gain)}</i>`:''}</li>`).join('');J.forEach(j=>j.gain=0)}
 const gagne=(i,n)=>{const j=J[i],s=Math.max(0,j.s+n);j.gain=s-j.s;j.s=s;if(n>0)j.saut=1.6};
 const montreRep=r=>{$('reponses').classList.toggle('cache',!r);document.querySelectorAll('#reponses span').forEach((e,i)=>{e.textContent=r?r[i]:'';e.parentNode.classList.toggle('vide',!!r&&!r[i])});document.querySelectorAll('[data-i]').forEach(b=>b.classList.remove('bas','non','oui','choisi'))};
 const marque=v=>document.querySelectorAll(`[data-i="${v}"]`).forEach(b=>b.classList.add(b.classList.contains('touche')?'bas':'choisi'));
 const revele=b=>document.querySelectorAll('#reponses div').forEach((x,i)=>{x.classList.remove('oui','non');x.classList.add(i==b?'oui':'non')});
 const texte=t=>{saisie=null;$('question').classList.toggle('long',t.length>85);$('question').textContent=t};
 const taper=(t,ms,deja=0)=>{texte(t);$('question').textContent=t.slice(0,deja);saisie={txt:t,ms,d:T-deja*ms,n:-1}};
-const net=()=>{$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);$('rapide').hidden=true;humeur='';saisie=null;$('annonce').textContent='';J.forEach(j=>{j.on=j.triste=j.suie=j.bz=false});scores();montreRep(null);touches(false);buzzer(false);regard=.5};
+// Qui a la bombe ? phase : 'passe' (elle arrive) ou 'joue' (question posée). suivant : celui qui l'aura après
+function etatBombe(i,suivant,phase){const e=$('tele').classList,n=J[i]?.n??'Un joueur',moi=i===0;e.add('bombe');e.toggle('amoi',moi);J.forEach((j,k)=>{j.porte=k===i;j.suit=k===suivant&&suivant!==i;j.on=false});scores();
+ $('tour').style.setProperty('--k',J[i]?.k??'#fff');$('tour').textContent=moi?(phase==='passe'?'LA BOMBE EST À TOI !':'À TOI DE JOUER !'):phase==='passe'?`La bombe passe à ${n}`:`C'est à ${n} de jouer`;
+ const bientot=!moi&&suivant===0;$('consigne').classList.toggle('bientot',bientot);$('consigne').textContent=moi?(phase==='passe'?'Prêt ?':'Réponds vite !'):bientot?'Prépare-toi, tu es le suivant !':'Attends ton tour';
+ porteur=i;$('annonce').textContent='';if(phase==='passe'){montreRep(null);touches(false);texte('');if(moi){SONS.alerte();navigator.vibrate?.([90,50,90])}else SONS.passe()}}
+const sansBombe=()=>{$('tele').classList.remove('bombe','amoi');J.forEach(j=>{j.porte=j.suit=false})};
+const net=()=>{sansBombe();$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);$('rapide').hidden=true;humeur='';saisie=null;$('annonce').textContent='';J.forEach(j=>{j.on=j.triste=j.suie=j.bz=false});scores();montreRep(null);touches(false);buzzer(false);regard=.5};
 
 /* ---------- Jean-Mi ---------- */
 
@@ -192,15 +198,15 @@ async function auBuzzer(p,n){await manche(p,'Au buzzer','Le premier qui buzze r�
   if(!trouve){texte(q);montreRep(r);revele(b);await reaction(p,false,'Personne !','tard')}}}
 async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la refiler au voisin. Elle explose sans prévenir !');
  const ordre=[1,0,2,3];let o=Math.floor(Math.random()*4);
- for(let k=0;k<n;k++){net();plan('bombe');const fin=T+hasard(25000,50000);let vit=true;
-  const poser=i=>{porteur=i;J.forEach(j=>j.on=false);J[i].on=true;scores()};
-  bo.x=.5;bo.y=-.3;
+ for(let k=0;k<n;k++){net();plan('bombe');let fin=T+hasard(30000,60000),vit=true,prolongee=false;bo.x=.5;bo.y=-.3;
   const bat=()=>{if(p!==partie||!vit)return;SONS.tic();apres(hasard(260,420),bat)};bat(); // rythme irrégulier : il ne trahit pas la fin
-  while(T<fin){const i=ordre[o%4],{q,r,b}=pioche('bombe');await prete(p,q);poser(i);SONS.passe();texte(q);montreRep(r);annonce(i?`${J[i].n} répond…`:'À toi, vite !');if(i){touches(false);$('reponses').classList.add('attente')}dire(q);let v;
-   if(i){await pause(p,Math.min(Math.max(duree(q)+250,hasard(1300,2600)*TEMPS[i]*[1.25,1,.8][nv]),Math.max(50,fin-T)));v=Math.random()<[.7,.8,.9][nv]?b:autreQue(b)}
+  // Annonce à qui passe la bombe, avant que sa question apparaisse
+  const passer=async()=>{etatBombe(ordre[o%4],ordre[(o+1)%4],'passe');await pause(p,1100);if(!prolongee&&fin-T<4000){prolongee=true;fin=T+5000}};await passer();
+  while(T<fin){const i=ordre[o%4],{q,r,b}=pioche('bombe');await prete(p,q);etatBombe(i,ordre[(o+1)%4],'joue');texte(q);montreRep(r);dire(q);let v;
+   if(i){touches(false);$('reponses').classList.add('attente');await pause(p,Math.min(Math.max(duree(q)+250,hasard(1300,2600)*TEMPS[i]*[1.25,1,.8][nv]),Math.max(50,fin-T)));v=Math.random()<[.7,.8,.9][nv]?b:autreQue(b)}
    else{touches(true);const a=await attend('rep',Math.max(50,fin-T),false);verif(p);v=a.v;touches(false)}
-   if(T>=fin)break;if(v!=null)marque(v);if(v===b){await pause(p,420);o++}else{SONS.rate();annonce('Faux !','Encore une question !');await pause(p,600)}}
-  vit=false;chut();const i=ordre[o%4];touches(false);porteur=-1;SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';J[i].suie=J[i].triste=true;gagne(i,-300);scores();const m=mot('boum');annonce('Boum !',m);navigator.vibrate?.(200);await Promise.all([pause(p,900),prete(p,m)]);plan(i);dire(m);texte(i?`${J[i].n} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.');await pause(p,2400);o++}}
+   if(T>=fin||v==null)break;marque(v);if(v===b){SONS.juste();$('tour').textContent=i?'Bonne réponse !':'BIEN JOUÉ !';await pause(p,650);o++;await passer()}else{SONS.rate();$('tour').textContent=i?'Raté, encore une question':'RATÉ ! ENCORE À TOI';await pause(p,1100)}}
+  vit=false;chut();const i=ordre[o%4];touches(false);porteur=-1;net();SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';J[i].suie=J[i].triste=true;gagne(i,-300);scores();const m=mot('boum');annonce('Boum !',m);navigator.vibrate?.(200);await Promise.all([pause(p,900),prete(p,m)]);plan(i);dire(m);texte(i?`${J[i].n} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.');await pause(p,2400);o++}}
 async function lePodium(p,cle){net();$('joueurs').hidden=true;const c=[...J].sort((a,b)=>b.s-a.s),rang=J.filter(j=>j.s>J[0].s).length+1,moi=rang===1;ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
  const rec=cle?lire('record-'+cle,0):0,neuf=cle&&J[0].s>rec;if(neuf)ecrire('record-'+cle,J[0].s);
  texte(neuf?`Nouveau record : ${J[0].s} points !`:'Classement final');montreRep(c.map((j,i)=>`${i+1}. ${j.n}, ${j.s} pts`));annonce(moi?'Tu as gagné !':`${c[0].n} gagne !`);const m=moi?'Victoire ! Tu les as tous battus !':`Victoire de ${c[0].n} ! On se retrouve pour la revanche ?`;await prete(p,m);dire(m);
