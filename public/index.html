@@ -5,12 +5,20 @@
 <title>Kikibuzz</title>
 <meta name="claude:search" content="Jeu de quiz télé pour smartphone, jouable seul contre trois adversaires simulés. Un présentateur blond à lunettes, en costume noir et micro à la main, anime en gros plan un plateau LED moderne : manches rapidité, buzzer, vol de points et bombe. Buzzer rouge et quatre touches de couleur.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0b0629">
+<meta name="description" content="Le quiz télé dont ton smartphone est l'écran et le buzzer, seul ou à plusieurs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
 <style>
 :root{color-scheme:dark;--nuit:#0b0629;--rideau:#160b45;--ivoire:#fff;--encre:#160c40;--or:#ffd23e;--rouge:#ff2450;--a:#1f7dff;--b:#ff7f11;--c:#17a84b;--d:#ffd016}
+@font-face{font-family:Lexend;font-weight:500;src:url(polices/lexend-500.woff2);font-display:swap}
+@font-face{font-family:Lexend;font-weight:700;src:url(polices/lexend-700.woff2);font-display:swap}
+@font-face{font-family:Lexend;font-weight:900;src:url(polices/lexend-900.woff2);font-display:swap}
 *{box-sizing:border-box;min-width:0;margin:0}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#titre,.panneau{overscroll-behavior:contain}
 body{background:var(--nuit);color:var(--ivoire);font:700 16px/1.3 Lexend,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -41,7 +49,7 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 @keyframes eclair{from{opacity:.95}}
 </style>
 <div id="plateau"><canvas id="scene" aria-label="Le présentateur sur son plateau"></canvas><canvas id="fx" aria-hidden="true"></canvas>
-  <ul id="joueurs" hidden></ul><p id="annonce" role="status"></p><div id="eclair"></div><button id="sortir" hidden>Quitter</button></div>
+  <ul id="joueurs" hidden></ul><p id="annonce" role="status"></p><div id="eclair"></div><button id="sortir" hidden>Quitter</button><button id="installer" hidden>Installer</button></div>
 
 <style>
 #ecran{background:var(--encre);border-top:4px solid var(--or);padding:12px 14px 14px;position:relative}
@@ -105,6 +113,7 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 #titre select,#prenom{background:var(--ivoire);color:var(--encre);padding:0 10px;font-size:16px}
 #titre select{height:46px;background:var(--ivoire);color:var(--encre);padding:0 10px;font-size:16px}
 #sortir{position:absolute;right:8px;top:74px;min-width:84px;height:44px;padding:0 14px;border-radius:12px;background:var(--encre);border:2px solid #ffffff80;font-size:15px;z-index:5}
+#installer{position:absolute;right:10px;top:10px;height:44px;padding:0 14px;border-radius:12px;background:var(--encre);border:2px solid #ffffff80;font-size:15px}
 #sortir.deux{top:112px}
 #sortir.basse{top:auto;bottom:-24px}
 #sortir.sur{background:var(--rouge);border-color:#fff}
@@ -182,5 +191,6 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 <script src="textes.js"></script>
 <script src="jeu.js"></script>
 <script src="multi.js"></script>
+<script src="appli.js"></script>
 </body>
 </html>
