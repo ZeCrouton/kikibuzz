@@ -126,3 +126,11 @@ test('200 parties au hasard sans blocage', async () => {
   }
   assert.ok(finies > 150, `${finies} parties finies`); // les autres : tout le monde est parti
 });
+test('bombe : annoncée avant de s\'allumer, durée imprévisible', async () => {
+  const durees = [];
+  for (let k = 0; k < 40; k++) {
+    const s = await simuler({ nb: 3, joue: (j, m, b) => ({ v: b, rt: 900 }) }); let debut = 0;
+    for (const x of s.scenes) { if (x.k === 'meche') debut = x.a; if (x.k === 'passage' && debut) { assert.ok(x.a - debut >= 2500); durees.push(-x.a); debut = 0; } if (x.k === 'boum') durees[durees.length - 1] += x.a; }
+  }
+  assert.ok(Math.min(...durees) < 22000 && Math.min(...durees) > 14000, `${Math.min(...durees)}`); assert.ok(Math.max(...durees) > 52000 && Math.max(...durees) < 70000);
+});

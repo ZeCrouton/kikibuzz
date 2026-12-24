@@ -95,7 +95,7 @@ let muet=false, discret=false; const ouvreSon=()=>{try{AC??=new(window.AudioCont
 let SORTIE=null; const hautParleur=()=>{if(!SORTIE){SORTIE=AC.createGain();SORTIE.connect(AC.destination)}return SORTIE};
 const note=(f,d,o={})=>{if(!AC||discret||son()=='non')return;const t=AC.currentTime+(o.a||0),s=AC.createOscillator(),g=AC.createGain();s.type=o.t||'square';s.frequency.setValueAtTime(f,t);if(o.f)s.frequency.exponentialRampToValueAtTime(o.f,t+d);g.gain.setValueAtTime(o.v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(hautParleur());s.start(t);s.stop(t+d)};
 const souffle=(d,v=.4)=>{if(!AC||discret||son()=='non')return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.frequency.value=900;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(hautParleur());s.start()};
-const SONS={buzz:()=>{note(190,.45,{t:'sawtooth',v:.12});note(196,.45,{v:.08})},bien:()=>[523,659,784,1047].forEach((f,i)=>note(f,.3,{a:i*.08,t:'triangle',v:.16})),juste:()=>[784,1047].forEach((f,i)=>note(f,.16,{a:i*.07,t:'triangle',v:.14})),rate:()=>{note(240,.7,{f:90,t:'sawtooth',v:.1})},tic:()=>note(900,.05,{t:'triangle',v:.08}),passe:()=>note(300,.2,{f:900,t:'triangle',v:.12}),alerte:()=>[0,.13,.26].forEach(a=>note(990,.1,{a,v:.13})),boum:()=>{souffle(1.1,.7);note(120,.9,{f:30,t:'sine',v:.4})},manche:()=>[392,392,523,659,784].forEach((f,i)=>note(f,i==4?.7:.16,{a:i*.13,t:'sawtooth',v:.07}))};
+const SONS={buzz:()=>{note(190,.45,{t:'sawtooth',v:.12});note(196,.45,{v:.08})},bien:()=>[523,659,784,1047].forEach((f,i)=>note(f,.3,{a:i*.08,t:'triangle',v:.16})),juste:()=>[784,1047].forEach((f,i)=>note(f,.16,{a:i*.07,t:'triangle',v:.14})),rate:()=>{note(240,.7,{f:90,t:'sawtooth',v:.1})},tic:()=>note(900,.05,{t:'triangle',v:.08}),passe:()=>note(300,.2,{f:900,t:'triangle',v:.12}),nouvelle:()=>{[0,.32,.64].forEach(a=>note(420,.3,{f:860,a,t:'sawtooth',v:.09}));note(70,.7,{f:38,a:1,t:'sine',v:.45});[988,1319].forEach((f,i)=>note(f,.5,{a:1+i*.1,t:'triangle',v:.12}))},alerte:()=>[0,.13,.26].forEach(a=>note(990,.1,{a,v:.13})),boum:()=>{souffle(1.1,.7);note(120,.9,{f:30,t:'sine',v:.4})},manche:()=>[392,392,523,659,784].forEach((f,i)=>note(f,i==4?.7:.16,{a:i*.13,t:'sawtooth',v:.07}))};
 // Voix du présentateur : chaque réplique est un morceau de voix/lotN.mp3, retrouvé par son texte (voir voix.js)
 const BRUT={}, SONORE=new Map; let voix=null, micro=null, onde=null, bouche=0;
 const parole=()=>son()=='tout'&&!muet&&!!AC;
@@ -142,10 +142,17 @@ const revele=b=>document.querySelectorAll('#reponses div').forEach((x,i)=>{x.cla
 const texte=t=>{saisie=null;$('question').classList.toggle('long',t.length>85);$('question').classList.toggle('moyen',t.length>26);$('question').textContent=t};
 const taper=(t,ms,deja=0)=>{texte(t);$('question').textContent=t.slice(0,deja);saisie={txt:t,ms,d:T-deja*ms,n:-1}};
 // Qui a la bombe ? phase : 'passe' (elle arrive) ou 'joue' (question posée). suivant : celui qui l'aura après
-function etatBombe(i,suivant,phase){const e=$('tele').classList,n=J[i]?.n??'Un joueur',moi=i===0;e.add('bombe');e.toggle('amoi',moi);J.forEach((j,k)=>{j.porte=k===i;j.suit=k===suivant&&suivant!==i;j.on=false});scores();
+function etatBombe(i,suivant,phase){finAnnonce();plan('bombe');const e=$('tele').classList,n=J[i]?.n??'Un joueur',moi=i===0;e.add('bombe');e.toggle('amoi',moi);J.forEach((j,k)=>{j.porte=k===i;j.suit=k===suivant&&suivant!==i;j.on=false});scores();
  $('tour').style.setProperty('--k',J[i]?.k??'#fff');$('tour').textContent=moi?(phase==='passe'?'LA BOMBE EST À TOI !':'À TOI DE JOUER !'):phase==='passe'?`La bombe passe à ${n}`:`C'est à ${n} de jouer`;
  const bientot=!moi&&suivant===0;$('consigne').classList.toggle('bientot',bientot);$('consigne').textContent=moi?(phase==='passe'?'Prêt ?':'Réponds vite !'):bientot?'Prépare-toi, tu es le suivant !':'Attends ton tour';
  porteur=i;$('annonce').textContent='';if(phase==='passe'){montreRep(null);touches(false);texte('');if(moi){SONS.alerte();navigator.vibrate?.([90,50,90])}else SONS.passe()}}
+// Grande annonce avant chaque bombe, à la place des réponses et du pupitre. La mèche ne s'allume qu'après
+const ANNONCE_BOMBE=2600;
+const finAnnonce=()=>{$('nouvelleBombe').hidden=true};
+function nouvelleBombe(k,n){net();plan('hote',true);compteBombe(k,n);porteur=-1;bo.x=.5;bo.y=-.3;const e=$('nouvelleBombe'),fin=k===n;e.style.height=$('tele').offsetHeight-$('ecran').offsetTop+'px';e.classList.toggle('derniere',fin&&n>1);
+ $('titreBombe').textContent=fin&&n>1?'Dernière bombe\u00a0!':k===1?'Première bombe\u00a0!':'Nouvelle bombe\u00a0!';$('numeroBombe').textContent=`${k} sur ${n}`;
+ $('rangBombes').replaceChildren(...Array.from({length:n},(_,i)=>{const b=document.createElement('i');b.className=i<k-1?'faite':i===k-1?'la':'';return b}));
+ e.hidden=false;ambiance('bombe');SONS.nouvelle();flash();secousse=calme?0:.3;apres(1000,()=>{if(!e.hidden)secousse=calme?0:.6});navigator.vibrate?.([120,200,120,200,300])}
 const sansBombe=()=>{$('tele').classList.remove('bombe','amoi');J.forEach(j=>{j.porte=j.suit=false})};
 // Écran des scores, entre deux manches et à la fin. avant : les scores au début de la manche, dans l'ordre de J
 const ordreDe=l=>J.map((_,i)=>i).sort((a,b)=>l[b]-l[a]||a-b), rangDe=(l,i)=>l.filter(x=>x>l[i]).length+1;
@@ -159,7 +166,7 @@ function ecranScores(titre,avant,suite){sansBombe();$('ecran').hidden=$('pupitre
 function finDeManche(nom,suivante,avant,mot){net();ambiance('or');plan('podium');humeur='joie';regard=.6;const d=J.map((j,i)=>j.s-avant[i]),m=Math.max(...d),g=J.filter((_,i)=>m>0&&d[i]===m);
  annonce(!g.length?'Aucun gagnant !':g.length>1?'Manche à égalité !':g[0]===J[0]?'Tu gagnes la manche !':`${g[0].n} gagne la manche !`);SONS.manche();if(g.includes(J[0]))lacher();else lacher(0,2,60,4);
  ecranScores(`Bilan : ${nom}`,avant,`Prochaine manche : ${suivante}`);apres(700,()=>dire(mot))}
-const net=()=>{sansBombe();if(!$('bilan').hidden){$('bilan').hidden=true;$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=false}$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);$('rapide').hidden=true;humeur='';saisie=null;$('annonce').textContent='';J.forEach(j=>{j.on=j.triste=j.suie=j.bz=false});scores();montreRep(null);touches(false);buzzer(false);regard=.5};
+const net=()=>{sansBombe();finAnnonce();if(!$('bilan').hidden){$('bilan').hidden=true;$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=false}$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);$('rapide').hidden=true;humeur='';saisie=null;$('annonce').textContent='';J.forEach(j=>{j.on=j.triste=j.suie=j.bz=false});scores();montreRep(null);touches(false);buzzer(false);regard=.5};
 
 /* ---------- Jean-Mi ---------- */
 
@@ -217,7 +224,7 @@ async function auBuzzer(p,n){await manche(p,'Au buzzer','Le premier qui buzze r�
 const compteBombe=(k,n)=>{$('compte').textContent=`Bombe ${k} sur ${n}`}, resteBombes=r=>r>1?` Encore ${r} bombes !`:r?' Encore une bombe !':' C\'était la dernière !';
 async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la refiler au voisin. Elle explose sans prévenir !');
  const ordre=[1,0,2,3];let o=Math.floor(Math.random()*4);
- for(let k=0;k<n;k++){net();plan('bombe');compteBombe(k+1,n);let fin=T+hasard(30000,60000),vit=true,prolongee=false;bo.x=.5;bo.y=-.3;
+ for(let k=0;k<n;k++){nouvelleBombe(k+1,n);await pause(p,ANNONCE_BOMBE);let fin=T+hasard(15000,60000),vit=true,prolongee=false;
   const bat=()=>{if(p!==partie||!vit)return;SONS.tic();apres(hasard(260,420),bat)};bat(); // rythme irrégulier : il ne trahit pas la fin
   // Annonce à qui passe la bombe, avant que sa question apparaisse
   const passer=async()=>{const moi=ordre[o%4]===0,m=mot('atoi');if(moi)await prete(p,m);etatBombe(ordre[o%4],ordre[(o+1)%4],'passe');if(moi)dire(m);await pause(p,moi?Math.max(1100,duree(m)+100):1100);if(!prolongee&&fin-T<4000){prolongee=true;fin=T+5000}};await passer();

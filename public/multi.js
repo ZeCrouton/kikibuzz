@@ -121,7 +121,7 @@ const JOUE={
  exact(m){fermer();marque(m.v);texte(m.q);montreRep(m.r);marque(m.v);revele(m.b);lacher(0,1.6,60,4);SONS.bien();annonce('Exact !');const q=rang(m.id);planifier(m.a+1000,()=>{plan('hote',true);reagir(true,q?`Bravo ${J[q]?.n??''} !`:'Bien joué !',salle.lieu==='piece'||q?m.mots.tous:m.mots.bien)})},
  faux(m,r){fermer();if(m.v!=null)marque(m.v);SONS.rate();annonce(m.v==null?'Trop tard !':'Raté !',m.mot??'');humeur='aie';apres(900,()=>{humeur=''});dit(m.mot,r)},
  personne(m){fermer();buzzer(false);saisie=null;texte(m.q);montreRep(m.r);revele(m.b);reagir(false,'Personne !',m.mot)},
- meche(m){net();plan('bombe');compteBombe(m.numero,m.total);bo.x=.5;bo.y=-.3;tictac=true;battre()},
+ meche(m){tictac=false;nouvelleBombe(m.numero,m.total)},
  // « À toi ! » n'est dit que par le téléphone du joueur concerné
  passage(m,r){meche();const i=indice(m.id);etatBombe(i,rang(m.suivant),'passe');if(!i)dit(m.mot,r)},
  tour(m,r){retient(m.c);meche();const i=indice(m.id);etatBombe(i,rang(m.suivant),'joue');texte(m.q);montreRep(m.r);dit(m.q,r);if(i){ecoute=chrono=null;enAttente()}else{repondre(m.n,m.a,70000);chrono=null}},

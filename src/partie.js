@@ -14,7 +14,8 @@ export const ENCHAINER = 300;    // avance des scènes sans enjeu de vitesse
 export const RATTRAPAGE = 400;   // attend les buzz plus rapides mais arrivés plus tard
 const MARGE = 600;               // retard réseau toléré en fin de chronomètre
 const TOUS_REPONDENT = 10000, REPONSE_BUZZ = 5000, CHOIX_VICTIME = 6000, FIN_LECTURE = 4500;
-const MECHE = 30000, PASSAGE = 1100; // la bombe dure de 30 à 60 s ; temps d'annonce du porteur suivant
+const MECHE_MIN = 15000, MECHE_MAX = 60000, PASSAGE = 1100; // durée d'une bombe, tirée au hasard ; temps d'annonce du porteur suivant
+const ANNONCE_BOMBE = 2600; // la grande annonce « Nouvelle bombe ! » ; la mèche ne s'allume qu'après
 
 export class Arret extends Error {}
 
@@ -244,7 +245,8 @@ export class Partie {
       await this.assezDeMonde();
       if (!this.joueur(id)?.present) id = this.tire(this.presents()).id;
       this.scene('meche', { numero: k + 1, total });
-      let fin = maintenant() + MECHE + this.hasard() * MECHE, prolongee = false, explose = false;
+      await this.pause(ENCHAINER + ANNONCE_BOMBE - 200);
+      let fin = maintenant() + MECHE_MIN + this.hasard() * (MECHE_MAX - MECHE_MIN), prolongee = false, explose = false;
       // Annonce à qui passe la bombe, avant que sa question apparaisse
       const passer = async de => {
         const mot = this.mot('atoi');

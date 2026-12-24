@@ -76,6 +76,22 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 .bombe.amoi #pupitre{background:linear-gradient(#ffb21f,#ff5a1f);border-top-color:var(--rouge)}
 .bombe #anneau{visibility:hidden}
 #consigne{display:none}
+/* Annonce entre deux bombes */
+#nouvelleBombe{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--rouge);border-top:14px solid;border-image:repeating-linear-gradient(-45deg,var(--or) 0 16px,var(--encre) 16px 32px) 14;display:grid;justify-items:center;align-content:center;gap:10px;padding:12px;text-align:center;animation:surgit .35s cubic-bezier(.2,1.5,.4,1),alarme .32s 3 alternate}
+#nouvelleBombe.derniere{background:#8a00d4;animation-name:surgit,alarme2}
+@keyframes surgit{from{transform:translateY(100%)}}
+@keyframes alarme{to{background:#ff7a1f}}
+@keyframes alarme2{to{background:var(--rouge)}}
+#titreBombe{text-wrap:balance;font:900 clamp(38px,12.5vw,54px)/.98 Lexend,sans-serif;color:#fff;-webkit-text-stroke:9px var(--encre);paint-order:stroke fill;animation:claque .4s .15s cubic-bezier(.2,1.6,.4,1) backwards}
+#dessinBombe{width:150px;height:150px;animation:tombe .75s .35s cubic-bezier(.5,0,.8,.6) backwards,gonfle .5s 1.1s infinite alternate}
+@keyframes tombe{0%{transform:translateY(-420px) rotate(-50deg)}72%{transform:none}84%{transform:translateY(-26px) rotate(7deg)}100%{transform:none}}
+@keyframes gonfle{to{transform:scale(1.1)}}
+.etincelle{transform-origin:102px 18px;animation:tourne .5s linear infinite}
+#numeroBombe{font:900 30px/1 Lexend,sans-serif;color:var(--or);-webkit-text-stroke:7px var(--encre);paint-order:stroke fill}
+#rangBombes{display:flex;gap:10px}
+#rangBombes i{width:20px;height:20px;border-radius:50%;background:#ffffff59;border:3px solid var(--encre)}
+#rangBombes .faite{background:var(--encre)}
+#rangBombes .la{background:var(--or);transform:scale(1.35)}
 .bombe #consigne{display:grid;place-items:center;text-align:center;position:absolute;inset:0;padding:0 16px;font:900 24px/1.2 Lexend,sans-serif;color:#fff;pointer-events:none}
 .bombe.amoi #consigne{inset:0 32%;padding:0;color:var(--encre);font-size:21px}
 .bombe:not(.amoi) .cote{opacity:.14}
@@ -135,6 +151,7 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #classement li.moi{outline:3px solid #fff;outline-offset:-3px}
 #classement li.premier .rang{background:var(--or);box-shadow:0 0 0 3px #fff}
 </style>
+<section id="nouvelleBombe" role="status" hidden><p id="titreBombe"></p><svg id="dessinBombe" viewBox="0 0 120 120" aria-hidden="true"><path d="M74 34c4-14 14-18 26-14" fill="none" stroke="#e9c58a" stroke-width="6" stroke-linecap="round"/><g class="etincelle"><path d="M102 4l4 10 11 1-9 7 4 11-10-6-9 7 3-11-10-6 11-2z" fill="#ffd23e"/></g><path d="M61 30l20 7-5 14-20-7z" fill="#4a4266"/><circle cx="54" cy="74" r="40" fill="#0b0629"/><circle cx="54" cy="74" r="40" fill="none" stroke="#fff" stroke-width="4"/><path d="M28 64c3-10 10-16 19-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg><p id="numeroBombe"></p><div id="rangBombes" aria-hidden="true"></div></section>
 <section id="bilan" hidden><h2 id="titreBilan"></h2><ol id="classement"></ol><p id="suiteBilan" role="status"></p></section>
 
 <style>
