@@ -91,8 +91,10 @@ requestAnimationFrame(image);
 let AC=null; const son=()=>$('son').value;
 // À plusieurs dans la même pièce : muet = ce téléphone ne parle pas, discret = il ne joue pas non plus les jingles
 let muet=false, discret=false; const ouvreSon=()=>{try{AC??=new(window.AudioContext||webkitAudioContext)();AC.resume()}catch{}};
-const note=(f,d,o={})=>{if(!AC||discret||son()=='non')return;const t=AC.currentTime+(o.a||0),s=AC.createOscillator(),g=AC.createGain();s.type=o.t||'square';s.frequency.setValueAtTime(f,t);if(o.f)s.frequency.exponentialRampToValueAtTime(o.f,t+d);g.gain.setValueAtTime(o.v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(AC.destination);s.start(t);s.stop(t+d)};
-const souffle=(d,v=.4)=>{if(!AC||discret||son()=='non')return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.frequency.value=900;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start()};
+// Tout le son du jeu passe par ici : l'anti-écho (echo.js) doit savoir ce que joue le haut-parleur
+let SORTIE=null; const hautParleur=()=>{if(!SORTIE){SORTIE=AC.createGain();SORTIE.connect(AC.destination)}return SORTIE};
+const note=(f,d,o={})=>{if(!AC||discret||son()=='non')return;const t=AC.currentTime+(o.a||0),s=AC.createOscillator(),g=AC.createGain();s.type=o.t||'square';s.frequency.setValueAtTime(f,t);if(o.f)s.frequency.exponentialRampToValueAtTime(o.f,t+d);g.gain.setValueAtTime(o.v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(hautParleur());s.start(t);s.stop(t+d)};
+const souffle=(d,v=.4)=>{if(!AC||discret||son()=='non')return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.frequency.value=900;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(hautParleur());s.start()};
 const SONS={buzz:()=>{note(190,.45,{t:'sawtooth',v:.12});note(196,.45,{v:.08})},bien:()=>[523,659,784,1047].forEach((f,i)=>note(f,.3,{a:i*.08,t:'triangle',v:.16})),juste:()=>[784,1047].forEach((f,i)=>note(f,.16,{a:i*.07,t:'triangle',v:.14})),rate:()=>{note(240,.7,{f:90,t:'sawtooth',v:.1})},tic:()=>note(900,.05,{t:'triangle',v:.08}),passe:()=>note(300,.2,{f:900,t:'triangle',v:.12}),alerte:()=>[0,.13,.26].forEach(a=>note(990,.1,{a,v:.13})),boum:()=>{souffle(1.1,.7);note(120,.9,{f:30,t:'sine',v:.4})},manche:()=>[392,392,523,659,784].forEach((f,i)=>note(f,i==4?.7:.16,{a:i*.13,t:'sawtooth',v:.07}))};
 // Voix du présentateur : chaque réplique est un morceau de voix/lotN.mp3, retrouvé par son texte (voir voix.js)
 const BRUT={}, SONORE=new Map; let voix=null, micro=null, onde=null, bouche=0;
@@ -104,7 +106,7 @@ const prete=async(p,txt)=>{await Promise.race([charge(txt),new Promise(r=>setTim
 const audible=txt=>parole()&&SONORE.has(cle(txt)), duree=txt=>audible(txt)||enLigne?TEXTES.duree(txt):txt.length*58;
 const chut=()=>{parle=0;if(!voix)return;const{s,g}=voix,t=AC.currentTime;voix=null;g.gain.setValueAtTime(1,t);g.gain.linearRampToValueAtTime(0,t+.05);s.stop(t+.06)};
 function dire(txt,depuis=0){chut();const d=duree(txt)-depuis;if(d<=0)return;parle=T+d;if(!audible(txt))return;
- if(!micro){micro=AC.createAnalyser();micro.fftSize=1024;onde=new Uint8Array(1024);micro.connect(AC.destination)}
+ if(!micro){micro=AC.createAnalyser();micro.fftSize=1024;onde=new Uint8Array(1024);micro.connect(hautParleur())}
  const s=AC.createBufferSource(),g=AC.createGain(),moi={s,g};s.buffer=SONORE.get(cle(txt));s.connect(g).connect(micro);s.onended=()=>{if(voix===moi)voix=null};s.start(0,depuis/1000);voix=moi}
 // Ouverture de la bouche d'après le volume réel de la voix
 const ouverture=()=>{micro.getByteTimeDomainData(onde);let e=0;for(const x of onde)e+=(x-128)**2;return Math.min(1,Math.max(0,Math.sqrt(e/1024)/128*5.2-.06))};

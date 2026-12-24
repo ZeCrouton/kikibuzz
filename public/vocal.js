@@ -36,11 +36,11 @@ const signal=m=>{if(m.d&&typeof m.d==='object')fils.set(m.de,(fils.get(m.de)??Pr
 
 /* ---------- Son ---------- */
 const analyseur=()=>{const a=AC.createAnalyser();a.fftSize=512;a.onde=new Float32Array(512);return a};
-// Un téléphone au micro ouvert passe souvent en « mode appel », bien plus discret : on amplifie les voix, puis un limiteur évite la saturation
+// On amplifie les voix, puis un limiteur évite la saturation
 function sortieVoix(){if(bus)return;bus=AC.createGain();const serre=AC.createDynamicsCompressor(),plafond=AC.createDynamicsCompressor(),pousse=AC.createGain(),fin=AC.createGain();
  serre.threshold.value=-28;serre.knee.value=12;serre.ratio.value=5;serre.attack.value=.004;serre.release.value=.18;pousse.gain.value=1.6;
  plafond.threshold.value=-5;plafond.knee.value=0;plafond.ratio.value=20;plafond.attack.value=.001;plafond.release.value=.1;fin.gain.value=.85;
- bus.connect(serre).connect(pousse).connect(plafond).connect(fin).connect(AC.destination)}
+ bus.connect(serre).connect(pousse).connect(plafond).connect(fin).connect(hautParleur())}
 // Chacun est ramené au même niveau, qu'il parle fort ou loin du micro
 function doser(l){if(!l.gain)return;if(l.force>.014)l.moyenne=l.moyenne?l.moyenne*.93+l.force*.07:l.force;const g=sourds.has(l.id)?0:l.moyenne?Math.min(6,Math.max(1,.13/l.moyenne)):2;l.gain.gain.setTargetAtTime(g,AC.currentTime,g?.25:.02)}
 function ecouter(l,t){ouvreSon();if(!AC)return;sortieVoix();
@@ -55,18 +55,29 @@ setInterval(()=>{if(!enLigne||!(piste||liens.size))return;
 /* ---------- Mon micro ---------- */
 const annoncer=()=>{if(J[0]){J[0].vocal=dedans;J[0].micro=!!piste}envoyer({t:'vocal',on:dedans,micro:!!piste})};
 function poserPiste(t){piste=t;for(const l of liens.values())l.tr?.sender.replaceTrack(t).catch(()=>{});annoncer()}
-function lacherFlux(){oreille?.src.disconnect();oreille=null;flux?.getTracks().forEach(t=>{t.onended=null;t.stop()});flux=null}
+function lacherFlux(){oreille?.src.disconnect();if(oreille?.filtre){try{hautParleur().disconnect(oreille.filtre)}catch{}oreille.filtre.disconnect()}oreille=null;flux?.getTracks().forEach(t=>{t.onended=null;t.stop()});flux=null}
 function couper(){if(!piste)return;lacherFlux();poserPiste(null);if(J[0])J[0].cause=false;rendu()}
 function sortir(){if(!dedans)return;dedans=false;lacherFlux();poserPiste(null);for(const j of J)j.cause=false;accorder();rendu()}
 // Entrer dans la discussion ouvre aussi le micro ; s'il est refusé, on écoute seulement
 async function discuter(){if(demande)return;if(dedans)return sortir();if(!distance())return;if(!self.RTCPeerConnection)return avis('La discussion n’est pas disponible dans ce navigateur.');
  dedans=true;ouvreSon();annoncer();accorder();avis('Discussion activée. Touche un prénom pour couper sa voix. Avec des écouteurs, c’est mieux.');await basculer()}
+// Sur Android, Chrome fait passer tout le son au volume d'appel dès que l'anti-écho du téléphone est demandé : on s'en passe et on utilise le nôtre.
+const android=/Android/.test(navigator.userAgent);
+const micro=o=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:o,noiseSuppression:true,autoGainControl:o}});
+async function capter(){
+ if(android&&AC?.audioWorklet)try{await AC.audioWorklet.addModule('echo.js');return[await micro(false),true]}catch(e){if(e.name==='NotAllowedError')throw e}
+ return[await micro(true),false]}
+// Branche le micro ; renvoie la piste à envoyer aux autres
+function brancher(f,maison){const src=AC.createMediaStreamSource(f),ana=analyseur();oreille={src,ana};
+ if(!maison){src.connect(ana);return f.getAudioTracks()[0]}
+ const n=oreille.filtre=new AudioWorkletNode(AC,'anti-echo',{numberOfInputs:2,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'}),envoi=AC.createMediaStreamDestination();
+ src.connect(n,0,0);hautParleur().connect(n,0,1);n.connect(ana);n.connect(envoi);return envoi.stream.getAudioTracks()[0]}
 async function basculer(){if(piste)return couper();if(demande||!dedans||!distance())return;if(!possible())return avis('Le micro n’est pas disponible dans ce navigateur.');
- demande=true;ouvreSon();rendu();let f=null;
- try{f=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+ demande=true;ouvreSon();rendu();let f=null,maison=false;
+ try{[f,maison]=await capter()}
  catch(e){avis(e.name==='NotAllowedError'?'Micro refusé. Autorise-le pour ce site dans les réglages du navigateur.':'Aucun micro utilisable. Il est peut-être pris par une autre application.')}
  demande=false;if(f&&!(dedans&&distance())){f.getTracks().forEach(t=>t.stop());f=null}
- if(f){flux=f;const t=f.getAudioTracks()[0];t.onended=couper;ouvreSon();if(AC){oreille={src:AC.createMediaStreamSource(f),ana:analyseur()};oreille.src.connect(oreille.ana)}poserPiste(t)}
+ if(f){flux=f;f.getAudioTracks()[0].onended=couper;ouvreSon();poserPiste(AC?brancher(f,maison):f.getAudioTracks()[0])}
  rendu()}
 // Couper ou remettre la voix d'un joueur, sur ce téléphone seulement
 function assourdir(i){const j=J[i];if(!i||!j||!distance()||!dedans||!j.vocal)return;const l=liens.get(j.id);sourds.has(j.id)?sourds.delete(j.id):sourds.add(j.id);j.sourd=sourds.has(j.id);if(l)doser(l);avis(j.sourd?`Tu n’entends plus ${j.n}. Touche son prénom pour le remettre.`:`Tu entends de nouveau ${j.n}.`);rendu()}

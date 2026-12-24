@@ -3,11 +3,12 @@
 // FICHIERS est rempli par « npm run empreintes » : chemin -> empreinte du contenu.
 const FICHIERS = {
  "appli.js": "4c62ab5d32",
+ "echo.js": "9423b6a4e6",
  "icones/icone-180.png": "68efaf79f0",
  "icones/icone-192.png": "c21970675c",
  "icones/icone-512.png": "5f2d10c4e6",
  "./": "932d45b87d",
- "jeu.js": "fc1a859aec",
+ "jeu.js": "ad3142f6a8",
  "manifest.webmanifest": "8c9efad596",
  "multi.js": "afba2f6599",
  "polices/lexend-500.woff2": "27cf5288dd",
@@ -19,7 +20,7 @@ const FICHIERS = {
  "synchro.js": "db530fc099",
  "textes.js": "009c1807ce",
  "tirage.js": "5807d3b9ce",
- "vocal.js": "950ac0302a",
+ "vocal.js": "0d6db2bb96",
  "voix.js": "0ee3f9394c",
  "voix/lot1.mp3": "4da617c641",
  "voix/lot10.mp3": "48b5eccdb0",
