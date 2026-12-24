@@ -36,14 +36,21 @@ const signal=m=>{if(m.d&&typeof m.d==='object')fils.set(m.de,(fils.get(m.de)??Pr
 
 /* ---------- Son ---------- */
 const analyseur=()=>{const a=AC.createAnalyser();a.fftSize=512;a.onde=new Float32Array(512);return a};
-function ecouter(l,t){ouvreSon();if(!AC)return;if(!bus){bus=AC.createGain();bus.connect(AC.destination)}
+// Un téléphone au micro ouvert passe souvent en « mode appel », bien plus discret : on amplifie les voix, puis un limiteur évite la saturation
+function sortieVoix(){if(bus)return;bus=AC.createGain();const serre=AC.createDynamicsCompressor(),plafond=AC.createDynamicsCompressor(),pousse=AC.createGain(),fin=AC.createGain();
+ serre.threshold.value=-28;serre.knee.value=12;serre.ratio.value=5;serre.attack.value=.004;serre.release.value=.18;pousse.gain.value=1.6;
+ plafond.threshold.value=-5;plafond.knee.value=0;plafond.ratio.value=20;plafond.attack.value=.001;plafond.release.value=.1;fin.gain.value=.85;
+ bus.connect(serre).connect(pousse).connect(plafond).connect(fin).connect(AC.destination)}
+// Chacun est ramené au même niveau, qu'il parle fort ou loin du micro
+function doser(l){if(!l.gain)return;if(l.force>.014)l.moyenne=l.moyenne?l.moyenne*.93+l.force*.07:l.force;const g=sourds.has(l.id)?0:l.moyenne?Math.min(6,Math.max(1,.13/l.moyenne)):2;l.gain.gain.setTargetAtTime(g,AC.currentTime,g?.25:.02)}
+function ecouter(l,t){ouvreSon();if(!AC)return;sortieVoix();
  const s=new MediaStream([t]);l.audio=new Audio;l.audio.muted=true;l.audio.srcObject=s;l.audio.play().catch(()=>{}); // sans cet élément muet, Chrome ne livre pas le son à WebAudio
- l.src=AC.createMediaStreamSource(s);l.ana=analyseur();l.gain=AC.createGain();l.gain.gain.value=sourds.has(l.id)?0:1;l.src.connect(l.ana);l.src.connect(l.gain).connect(bus)}
-const entend=(o,a)=>{if(!a)return false;a.getFloatTimeDomainData(a.onde);let e=0;for(const x of a.onde)e+=x*x;if(Math.sqrt(e/512)>.014)o.dernier=performance.now();return performance.now()-(o.dernier??-1e9)<350};
+ l.src=AC.createMediaStreamSource(s);l.ana=analyseur();l.gain=AC.createGain();l.gain.gain.value=sourds.has(l.id)?0:2;l.src.connect(l.ana);l.src.connect(l.gain).connect(bus)}
+const entend=(o,a)=>{if(!a)return false;a.getFloatTimeDomainData(a.onde);let e=0;for(const x of a.onde)e+=x*x;o.force=Math.sqrt(e/512);if(o.force>.014)o.dernier=performance.now();return performance.now()-(o.dernier??-1e9)<350};
 // Témoin « il parle », et voix des joueurs baissées pendant que Jean-Mi énonce une question
 setInterval(()=>{if(!enLigne||!(piste||liens.size))return;
  J.forEach((j,i)=>{const l=liens.get(j.id),c=i?!!j.micro&&!sourds.has(j.id)&&!!l&&entend(l,l.ana):!!piste&&entend(j,oreille?.ana);if(c===!!j.cause)return;j.cause=c;for(const z of['joueurs','presents'])$(z).children[i]?.classList.toggle('cause',c)});
- if(bus)bus.gain.setTargetAtTime(son()==='non'?0:enonce&&parle>T?.2:1,AC.currentTime,.07)},100);
+ if(!bus)return;for(const l of liens.values())doser(l);bus.gain.setTargetAtTime(son()==='non'?0:enonce&&parle>T?.35:1,AC.currentTime,.07)},100);
 
 /* ---------- Mon micro ---------- */
 const annoncer=()=>{if(J[0]){J[0].vocal=dedans;J[0].micro=!!piste}envoyer({t:'vocal',on:dedans,micro:!!piste})};
@@ -62,7 +69,7 @@ async function basculer(){if(piste)return couper();if(demande||!dedans||!distanc
  if(f){flux=f;const t=f.getAudioTracks()[0];t.onended=couper;ouvreSon();if(AC){oreille={src:AC.createMediaStreamSource(f),ana:analyseur()};oreille.src.connect(oreille.ana)}poserPiste(t)}
  rendu()}
 // Couper ou remettre la voix d'un joueur, sur ce téléphone seulement
-function assourdir(i){const j=J[i];if(!i||!j||!distance()||!dedans||!j.vocal)return;const l=liens.get(j.id);sourds.has(j.id)?sourds.delete(j.id):sourds.add(j.id);j.sourd=sourds.has(j.id);if(l?.gain)l.gain.gain.value=j.sourd?0:1;avis(j.sourd?`Tu n’entends plus ${j.n}. Touche son prénom pour le remettre.`:`Tu entends de nouveau ${j.n}.`);rendu()}
+function assourdir(i){const j=J[i];if(!i||!j||!distance()||!dedans||!j.vocal)return;const l=liens.get(j.id);sourds.has(j.id)?sourds.delete(j.id):sourds.add(j.id);j.sourd=sourds.has(j.id);if(l)doser(l);avis(j.sourd?`Tu n’entends plus ${j.n}. Touche son prénom pour le remettre.`:`Tu entends de nouveau ${j.n}.`);rendu()}
 for(const[z,e]of[['joueurs','pointerdown'],['presents','click']])$(z).addEventListener(e,x=>{const li=x.target.closest('li');if(li)assourdir([...$(z).children].indexOf(li))});
 
 /* ---------- Affichage ---------- */

@@ -19,7 +19,7 @@ const FICHIERS = {
  "synchro.js": "db530fc099",
  "textes.js": "009c1807ce",
  "tirage.js": "5807d3b9ce",
- "vocal.js": "0fe93004dc",
+ "vocal.js": "950ac0302a",
  "voix.js": "0ee3f9394c",
  "voix/lot1.mp3": "4da617c641",
  "voix/lot10.mp3": "48b5eccdb0",
