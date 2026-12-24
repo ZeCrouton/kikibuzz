@@ -3,6 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Partie, Arret } from './partie.js';
 
 const DUREE_SALLE = 12 * 3600e3, MAX_JOUEURS = 8, SILENCE_MAX = 15000;
+const SALON_OUBLIE = 15 * 60e3; // une salle ouverte consomme le quota gratuit : on ferme celles qui ne jouent pas
 
 export class Salle extends DurableObject {
   joueurs = new Map(); // jeton -> joueur, dans l'ordre d'arrivée
@@ -10,6 +11,7 @@ export class Salle extends DurableObject {
   reglages = { lieu: 'piece', longueur: 5 };
   partie = null;
   veille = null;
+  activite = Date.now(); // dernière chose faite au salon
 
   async ouvrir() {
     if (await this.ctx.storage.get('cree')) return false;
@@ -31,6 +33,7 @@ export class Salle extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
     let moi = null;
+    setTimeout(() => { if (!moi) try { ws.close(4004, 'muet'); } catch {} }, 10000); // connexion ouverte sans entrer
     ws.addEventListener('message', e => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
@@ -70,6 +73,7 @@ export class Salle extends DurableObject {
       this.joueurs.set(jeton, j);
     }
     Object.assign(j, { nom, present: true, vu: Date.now() });
+    this.activite = Date.now();
     this.veille ??= setInterval(() => this.surveiller(), 5000);
     this.diffuserEtat();
     this.partie?.presenceChangee();
@@ -92,6 +96,10 @@ export class Salle extends DurableObject {
   }
 
   surveiller() {
+    if (!this.partie && Date.now() - this.activite > SALON_OUBLIE) {
+      for (const j of this.presents()) { const ws = j.ws; this.absent(j); this.refuser(ws, 'Salle fermée après 15 minutes sans jouer.'); }
+      return;
+    }
     for (const j of this.presents()) {
       if (Date.now() - j.vu <= SILENCE_MAX) continue;
       const ws = j.ws;
@@ -102,6 +110,7 @@ export class Salle extends DurableObject {
 
   recevoir(j, m) {
     j.vu = Date.now();
+    if (m.t !== 'quitter') this.activite = Date.now();
     if (m.t === 'quitter') {
       const ws = j.ws;
       this.absent(j);
@@ -133,6 +142,7 @@ export class Salle extends DurableObject {
     }
     partie.arreter();
     this.partie = null;
+    this.activite = Date.now();
     for (const j of this.liste()) if (!j.present) this.joueurs.delete(j.jeton);
     this.diffuserEtat();
   }
