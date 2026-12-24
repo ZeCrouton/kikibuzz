@@ -249,8 +249,9 @@ export class Partie {
       let fin = maintenant() + MECHE + this.hasard() * MECHE, prolongee = false, explose = false;
       // Annonce à qui passe la bombe, avant que sa question apparaisse
       const passer = async de => {
-        this.scene('passage', { id, de, suivant: suivant(id) }, 100);
-        await this.pause(100 + PASSAGE);
+        const mot = this.mot('atoi');
+        this.scene('passage', { id, de, suivant: suivant(id), mot }, 200);
+        await this.pause(200 + Math.max(PASSAGE, duree(mot) + 100));
         // Une seule fois : celui qui la reçoit in extremis a le temps de lire et de répondre
         if (!prolongee && fin - maintenant() < 4000) { prolongee = true; fin = maintenant() + 5000; }
       };

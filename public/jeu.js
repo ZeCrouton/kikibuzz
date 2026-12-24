@@ -108,8 +108,8 @@ function dire(txt,depuis=0){chut();const d=duree(txt)-depuis;if(d<=0)return;parl
  const s=AC.createBufferSource(),g=AC.createGain(),moi={s,g};s.buffer=SONORE.get(cle(txt));s.connect(g).connect(micro);s.onended=()=>{if(voix===moi)voix=null};s.start(0,depuis/1000);voix=moi}
 // Ouverture de la bouche d'après le volume réel de la voix
 const ouverture=()=>{micro.getByteTimeDomainData(onde);let e=0;for(const x of onde)e+=(x-128)**2;return Math.min(1,Math.max(0,Math.sqrt(e/1024)/128*5.2-.06))};
-// Télécharge les lots en arrière-plan, les annonces (lots 1 à 3) d'abord
-async function telecharge(){for(let n=1;n<9&&son()=='tout';n++)await fichier(n)}
+// Télécharge les lots en arrière-plan, les annonces d'abord
+async function telecharge(){for(const n of new Set(Object.values(VOIX).map(v=>v[0])))if(son()=='tout')await fichier(n)}
 
 /* ---------- Outils du déroulé ---------- */
 let partie=0; class Stop extends Error{}
@@ -213,7 +213,7 @@ async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la re
  for(let k=0;k<n;k++){net();plan('bombe');let fin=T+hasard(30000,60000),vit=true,prolongee=false;bo.x=.5;bo.y=-.3;
   const bat=()=>{if(p!==partie||!vit)return;SONS.tic();apres(hasard(260,420),bat)};bat(); // rythme irrégulier : il ne trahit pas la fin
   // Annonce à qui passe la bombe, avant que sa question apparaisse
-  const passer=async()=>{etatBombe(ordre[o%4],ordre[(o+1)%4],'passe');await pause(p,1100);if(!prolongee&&fin-T<4000){prolongee=true;fin=T+5000}};await passer();
+  const passer=async()=>{const moi=ordre[o%4]===0,m=mot('atoi');if(moi)await prete(p,m);etatBombe(ordre[o%4],ordre[(o+1)%4],'passe');if(moi)dire(m);await pause(p,moi?Math.max(1100,duree(m)+100):1100);if(!prolongee&&fin-T<4000){prolongee=true;fin=T+5000}};await passer();
   while(T<fin){const i=ordre[o%4],{q,r,b}=pioche('bombe');await prete(p,q);etatBombe(i,ordre[(o+1)%4],'joue');texte(q);montreRep(r);dire(q);let v;
    if(i){touches(false);$('reponses').classList.add('attente');await pause(p,Math.min(Math.max(duree(q)+250,hasard(1300,2600)*TEMPS[i]*[1.25,1,.8][nv]),Math.max(50,fin-T)));v=Math.random()<[.7,.8,.9][nv]?b:autreQue(b)}
    else{touches(true);const a=await attend('rep',Math.max(50,fin-T),false);verif(p);v=a.v;touches(false)}

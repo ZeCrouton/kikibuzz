@@ -121,7 +121,8 @@ const JOUE={
  faux(m,r){fermer();if(m.v!=null)marque(m.v);SONS.rate();annonce(m.v==null?'Trop tard !':'Raté !',m.mot??'');humeur='aie';apres(900,()=>{humeur=''});dit(m.mot,r)},
  personne(m){fermer();buzzer(false);saisie=null;texte(m.q);montreRep(m.r);revele(m.b);reagir(false,'Personne !',m.mot)},
  meche(m){net();plan('bombe');bo.x=.5;bo.y=-.3;tictac=true;battre()},
- passage(m){meche();etatBombe(indice(m.id),rang(m.suivant),'passe')},
+ // « À toi ! » n'est dit que par le téléphone du joueur concerné
+ passage(m,r){meche();const i=indice(m.id);etatBombe(i,rang(m.suivant),'passe');if(!i)dit(m.mot,r)},
  tour(m,r){retient('bombe',m.i);meche();const i=indice(m.id);etatBombe(i,rang(m.suivant),'joue');texte(m.q);montreRep(m.r);dit(m.q,r);if(i){ecoute=chrono=null;enAttente()}else{repondre(m.n,m.a,70000);chrono=null}},
  verdict(m){ecoute=chrono=null;touches(false);$('reponses').classList.add('attente');marque(m.v);const moi=rang(m.id)===0;(m.ok?SONS.juste:SONS.rate)();$('tour').textContent=m.ok?(moi?'BIEN JOUÉ !':'Bonne réponse !'):moi?'RATÉ ! ENCORE À TOI':'Raté, encore une question'},
  boum(m){tictac=false;net();fermer();chut();porteur=-1;SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';const i=rang(m.id);annonce('Boum !',m.mot);if(!i)navigator.vibrate?.(250);planifier(m.a+900,r2=>{plan(i<0?'hote':i);dit(m.mot,r2);texte(i?`${J[i]?.n??'Un joueur'} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.')})},
