@@ -1,7 +1,7 @@
 // Anti-écho maison, pour Android. L'anti-écho du téléphone ferait passer tout le son au volume d'appel, trop faible.
 // Entrée 0 : le micro. Entrée 1 : ce que joue le haut-parleur. Sortie : le micro, rendu presque muet quand il n'entend que le haut-parleur.
 // 1) Soustraction : on apprend comment le son du haut-parleur revient dans le micro (filtre adaptatif en fréquence), et on le retire.
-const MU = .7, L = 512, T = 1024, H = 513;
+const PAS = .7, L = 512, T = 1024, H = 513;
 const REV = Uint16Array.from({ length: T }, (_, i) => { let r = 0; for (let b = 0; b < 10; b++) r |= (i >> b & 1) << (9 - b); return r; });
 const COS = Float32Array.from({ length: L }, (_, i) => Math.cos(2 * Math.PI * i / T)), SIN = Float32Array.from({ length: L }, (_, i) => Math.sin(2 * Math.PI * i / T));
 function fft(re, im, inverse) {
@@ -36,7 +36,7 @@ export class Soustraction {
     if (actif < 1) return;
     // On apprend vite au début, puis seulement quand le micro ressemble à l'écho attendu : une voix proche ne doit pas dérégler le filtre
     this.appris += L / this.hz; const accord = Math.max(0, this.yd) ** 2 / (this.yy * this.dd + 1e-12);
-    const mu = this.appris < 2.5 ? MU : Math.min(MU, .02 + MU * accord * accord);
+    const mu = this.appris < 2.5 ? PAS : Math.min(PAS, .02 + PAS * accord * accord);
     // Déréglé pour de bon (le téléphone a changé de sortie, par exemple) : on repart de zéro
     this.pire = this.ee > this.dd * 2 && this.dd > .02 ? (this.pire ?? 0) + 1 : 0;
     if (this.pire > 30) { for (const w of [...this.wr, ...this.wi]) w.fill(0); this.appris = this.pire = 0; return; }
@@ -53,7 +53,7 @@ export class Soustraction {
 export class Filtre {
   constructor(hz) {
     this.pas = 128 / hz; this.memoire = new Float32Array(Math.round(.35 / this.pas)); this.pos = 0; // l'écho revient jusqu'à 0,35 s après
-    this.mic = 0; this.part = .5; this.fond = .001; this.porte = 1; this.tenue = 0; this.niveau = 0; this.gain = 4;
+    this.mic = 0; this.part = .5; this.fond = .0004; this.porte = 1; this.tenue = 0; this.niveau = 0; this.gain = 10;
     this.retard = new Float32Array(256); // le début d'un mot n'est pas mangé
   }
   bloc(x, ref, y) {
@@ -72,10 +72,10 @@ export class Filtre {
       this.part *= Math.exp(q < this.part ? -.9 * dt : q < this.part * 2.5 ? 4 * dt : .12 * dt);
       this.part = Math.min(2, Math.max(.003, this.part));
     }
-    const parle = this.mic > this.fond * 3 + .0008 && (!joue || this.mic > this.fond * 2 + this.part * fort * 1.9);
+    const parle = this.mic > this.fond * 3 + .0003 && (!joue || this.mic > this.fond * 2 + this.part * fort * 1.9);
     if (parle) this.tenue = joue ? .16 : .35; else this.tenue -= dt;
     const ouvert = this.tenue > 0, but = ouvert ? 1 : joue ? .03 : .3;
-    if (parle && this.mic > .003) { this.niveau += (this.mic - this.niveau) * (this.niveau ? dt * 1.5 : 1); this.gain += (Math.min(16, Math.max(1, .11 / this.niveau)) - this.gain) * Math.min(1, dt * 4); }
+    if (parle && this.mic > .0006) { this.niveau += (this.mic - this.niveau) * (this.niveau ? dt * 1.5 : 1); this.gain += (Math.min(45, Math.max(1, .13 / this.niveau)) - this.gain) * Math.min(1, dt * 4); }
     const R = this.retard, pente = (but > this.porte ? .35 : .1) / 1;
     const a = this.porte * this.gain, b = (this.porte += (but - this.porte) * pente) * this.gain;
     for (let i = 0; i < n; i++) { const v = R[i] * (a + (b - a) * i / n); y[i] = Math.abs(v) < .6 ? v : Math.sign(v) * (.6 + .38 * Math.tanh((Math.abs(v) - .6) / .38)); }
@@ -90,6 +90,39 @@ export class AntiEcho {
     this.d.set(mic, n); if (ref) this.x.set(ref, n); else this.x.fill(0, n, n + 128);
     if ((this.n = (n + 128) % L) === 0) { this.s.bloc(this.x, this.d, this.e); (this.xprec ??= new Float32Array(L)).set(this.x); }
   }
+}
+// 3) Secours : quand deux téléphones ne se joignent pas directement, la voix passe par le serveur du jeu,
+// en 16 kHz et un octet par échantillon (loi mu), par paquets de 60 ms, et seulement quand on parle.
+const PAQUET = 960, MU = 255;
+export const code = v => { const a = Math.min(1, Math.abs(v)), m = Math.round(Math.log1p(MU * a) / Math.log1p(MU) * 127); return v < 0 ? 128 + m : m; };
+export const decode = o => { const a = Math.expm1((o & 127) / 127 * Math.log1p(MU)) / MU; return o > 127 ? -a : a; };
+export class Depart {
+  constructor(hz, envoyer) { this.r = hz / 16000; this.envoyer = envoyer; this.t = 0; this.a = this.b = this.c = this.d = this.der = 0; this.k = 1 - Math.exp(-2 * Math.PI * 6500 / hz); this.p = new Uint8Array(PAQUET); this.n = 0; this.e = 0; this.reste = 0; }
+  bloc(x) {
+    for (const v of x) {
+      this.a += (v - this.a) * this.k; this.b += (this.a - this.b) * this.k; const w = this.b;
+      if ((this.t += 1) >= this.r) { this.t -= this.r; const u = w + (this.der - w) * this.t; this.p[this.n++] = code(u); this.e += u * u;
+        if (this.n === PAQUET) { if (Math.sqrt(this.e / PAQUET) > .006) this.reste = 6; if (this.reste-- > 0) this.envoyer(this.p.slice()); this.n = this.e = 0; } }
+      this.der = w;
+    }
+  }
+}
+export class Arrivee {
+  constructor(hz) { this.r = 16000 / hz; this.m = new Float32Array(16384); this.w = 0; this.l = 0; this.joue = false; this.g = 0; }
+  recevoir(o) { for (const v of o) this.m[this.w++ & 16383] = decode(v); if (this.w - this.l > 8000) this.l = this.w - 2400; } // plus d'une demi-seconde de retard : on rattrape
+  bloc(y) {
+    if (!this.joue && this.w - this.l >= 1920) this.joue = true; // 120 ms d'avance avant de jouer
+    for (let i = 0; i < y.length; i++) {
+      if (this.joue && this.l + 2 >= this.w) this.joue = false;
+      this.g += ((this.joue ? 1 : 0) - this.g) * .02;
+      if (!this.joue) { y[i] = 0; continue; }
+      const j = Math.floor(this.l), f = this.l - j; y[i] = (this.m[j & 16383] * (1 - f) + this.m[j + 1 & 16383] * f) * this.g; this.l += this.r;
+    }
+  }
+}
+if (globalThis.registerProcessor) {
+  registerProcessor('depart', class extends AudioWorkletProcessor { d = new Depart(sampleRate, p => this.port.postMessage(p, [p.buffer])); process([[x]]) { if (x) this.d.bloc(x); return true; } });
+  registerProcessor('arrivee', class extends AudioWorkletProcessor { a = new Arrivee(sampleRate); constructor() { super(); this.port.onmessage = e => this.a.recevoir(e.data); } process(_, [[y]]) { this.a.bloc(y); return true; } });
 }
 if (globalThis.registerProcessor) registerProcessor('anti-echo', class extends AudioWorkletProcessor {
   filtre = new AntiEcho(sampleRate);

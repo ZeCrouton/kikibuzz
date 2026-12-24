@@ -27,6 +27,7 @@ export class Salle extends DurableObject {
   async fetch() {
     const existe = !!(await this.ctx.storage.get('cree'));
     const [client, ws] = Object.values(new WebSocketPair());
+    ws.binaryType = 'arraybuffer';
     ws.accept();
     if (!existe) {
       this.refuser(ws, 'Aucune partie avec ce code.');
@@ -35,6 +36,7 @@ export class Salle extends DurableObject {
     let moi = null;
     setTimeout(() => { if (!moi) try { ws.close(4004, 'muet'); } catch {} }, 10000); // connexion ouverte sans entrer
     ws.addEventListener('message', e => {
+      if (typeof e.data !== 'string') { if (moi && moi.ws === ws) this.relayer(moi, e.data); return; }
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
       if (!m || typeof m !== 'object') return;
@@ -135,6 +137,19 @@ export class Salle extends DurableObject {
     } else {
       this.partie?.recevoir(j, m);
     }
+  }
+
+  // Voix de secours, quand deux téléphones ne se joignent pas directement : le paquet est passé aux destinataires, rien n'est gardé
+  relayer(j, b) {
+    const t = Date.now();
+    j.jetons = Math.min(40, (j.jetons ?? 40) + (t - (j.passe ?? t)) / 1000 * 25); j.passe = t; // 17 paquets par seconde en parlant ; au-delà de 25, on jette
+    if (!j.vocal || !(b instanceof ArrayBuffer) || b.byteLength > 1100 || b.byteLength < 4 || j.jetons < 1) return;
+    j.jetons--; j.vu = t;
+    const o = new Uint8Array(b), n = o[0], debut = 1 + n * 2;
+    if (!n || n >= MAX_JOUEURS || debut >= o.length) return;
+    const ids = new Set(Array.from({ length: n }, (_, i) => o[1 + i * 2] << 8 | o[2 + i * 2])), p = new Uint8Array(o.length - debut + 2);
+    p[0] = j.id >> 8; p[1] = j.id & 255; p.set(o.subarray(debut), 2);
+    for (const a of this.presents()) if (a !== j && a.vocal && ids.has(a.id)) try { a.ws.send(p); } catch {}
   }
 
   async lancer() {

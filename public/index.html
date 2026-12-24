@@ -211,6 +211,12 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 .rond svg,#vocal svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .ouvert .barre{display:none}
 .rond.ouvert,#vocal .ouvert{background:var(--c);border-color:#fff}
+.charge{position:relative}
+.charge::after{content:'';position:absolute;inset:-3px;border-radius:inherit;border:3px solid transparent;border-top-color:var(--or);border-right-color:var(--or);animation:tourne .9s linear infinite}
+#discuter.charge::after{inset:auto auto auto 12px;width:26px;height:26px;border-radius:50%}
+#discuter.charge svg{visibility:hidden}
+.rond.charge{position:absolute}
+@keyframes tourne{to{transform:rotate(1turn)}}
 #vocal{display:flex;gap:8px}
 #vocal button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;white-space:nowrap}
 #presents li.vocal{border-right:5px solid var(--c)}

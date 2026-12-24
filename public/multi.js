@@ -26,8 +26,8 @@ $('code').onkeydown=e=>{if(e.key==='Enter')$('rejoindre').click()};
 
 function connecter(){message('Connexion…');clearTimeout(connecter.attente);
  const s=ws=new WebSocket(`${location.protocol==='http:'?'ws':'wss'}://${location.host}/ws/${code}`);
- s.onopen=()=>{if(s!==ws)return;envoyer({t:'entrer',jeton,nom:lire('prenom','')||'Joueur',vues:lireVues()});VOCAL.repart();caler()};
- s.onmessage=e=>{if(s===ws)recevoir(JSON.parse(e.data))};
+ s.binaryType='arraybuffer';s.onopen=()=>{if(s!==ws)return;envoyer({t:'entrer',jeton,nom:lire('prenom','')||'Joueur',vues:lireVues()});VOCAL.repart();caler()};
+ s.onmessage=e=>{if(s!==ws)return;if(typeof e.data==='string')recevoir(JSON.parse(e.data));else VOCAL.paquet(e.data)};
  s.onclose=e=>{if(s!==ws||!code)return;
   if(e.code===4004)return;
   if(e.code===4000)return sortirSalle('Cette partie est ouverte dans une autre fenêtre.');
@@ -74,7 +74,7 @@ function afficherSalon(){const m=salle, hote=m.hote===m.toi, n=m.joueurs.length;
  if($('codeSalle').textContent!==code||!$('qr').firstChild){$('codeSalle').textContent=code;history.replaceState(null,'','#'+code);
   import('./qrcode.mjs').then(({default:qrcode})=>{const q=qrcode(0,'M');q.addData(location.href);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0})}).catch(()=>{})}
  $('presents').classList.toggle('serre',n>4);
- $('presents').replaceChildren(...J.map((j,i)=>{const e=document.createElement('li'),p=document.createElement('small');e.style.setProperty('--k',j.k);e.textContent=j.n+(i?'':' (toi)');e.className=[j.vocal&&'vocal',j.cause&&'cause',j.sourd&&'sourd'].filter(Boolean).join(' ');p.textContent=(j.sourd?'voix coupée':j.micro?'micro ouvert':j.vocal?'écoute':j.hote?'mène la partie':'prêt')+(j.s?`, ${j.s} pts`:'');e.append(p);return e}));
+ $('presents').replaceChildren(...J.map((j,i)=>{const e=document.createElement('li'),p=document.createElement('small');e.style.setProperty('--k',j.k);e.textContent=j.n+(i?'':' (toi)');e.className=[j.vocal&&'vocal',j.cause&&'cause',j.sourd&&'sourd'].filter(Boolean).join(' ');p.textContent=(j.sourd?'voix coupée':j.liaison?'connexion…':j.micro?'micro ouvert':j.vocal?'écoute':j.hote?'mène la partie':'prêt')+(j.s?`, ${j.s} pts`:'');e.append(p);return e}));
  $('choixHote').hidden=$('lancer').hidden=!hote;$('lieu').value=m.lieu;$('longueur').value=m.longueur;$('lancer').disabled=n<2;
  $('etatSalon').textContent=n<2?'Il faut au moins deux joueurs. Donne le code ou fais scanner l’image.':hote?`${n} joueurs. Tu peux lancer.`:`${nomme2(m.hote)} lance la partie.`}
 for(const id of['lieu','longueur'])$(id).onchange=()=>envoyer({t:'reglages',lieu:$('lieu').value,longueur:+$('longueur').value});

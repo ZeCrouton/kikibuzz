@@ -11,3 +11,16 @@ test('l\'écho du haut-parleur est coupé, la voix proche passe', () => {
   const echo = force(y, 5, 10), v = force(y, 13, 16);
   assert.ok(v > .04, `voix ${v}`); assert.ok(echo < v / 10, `écho ${echo}, voix ${v}`); assert.ok(y.every(x => Number.isFinite(x) && Math.abs(x) <= 1));
 });
+test('voix de secours : codage, réseau irrégulier, silence non envoyé', async () => {
+  const { Depart, Arrivee, code, decode } = await import('../public/echo.js');
+  for (const v of [0, .003, -.02, .4, -.9]) assert.ok(Math.abs(decode(code(v)) - v) < .003 + Math.abs(v) * .04, `${v} ${decode(code(v))}`);
+  for (const hz of [48000, 44100]) {
+    const paquets = [], d = new Depart(hz, p => paquets.push(p)), x = Float32Array.from({ length: 128 * 1500 }, (_, i) => Math.sin(i / hz * 2 * Math.PI * 440) * .3);
+    for (let i = 0; i < x.length; i += 128) d.bloc(x.subarray(i, i + 128));
+    assert.ok(Math.abs(paquets.length - x.length / hz / .06) < 2);
+    const a = new Arrivee(hz), y = new Float32Array(x.length); let k = 0;
+    for (let i = 0; i < y.length; i += 128) { while (k < paquets.length && i / hz > k * .06 + (k % 3) * .03) a.recevoir(paquets[k++]); a.bloc(y.subarray(i, i + 128)); }
+    const f = Math.sqrt(y.subarray(hz, 3 * hz).reduce((s, v) => s + v * v, 0) / (2 * hz)); assert.ok(f > .18 && f < .23, `niveau ${f}`);
+    const avant = paquets.length; for (let i = 0; i < 400 * 6; i++) d.bloc(new Float32Array(128)); assert.ok(paquets.length - avant < 8);
+  }
+});
