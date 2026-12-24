@@ -3,10 +3,11 @@
 import '../public/questions.js';
 import '../public/voix.js';
 import '../public/textes.js';
+import '../public/tirage.js';
 import { trancher } from './arbitre.js';
 
 const { MOTS, REGLES, BONSOIR, PARTI, VAINQUEUR, REVANCHE, RIEN, duree } = globalThis.TEXTES;
-const QUESTIONS = globalThis.QUESTIONS;
+const TIRAGE = globalThis.TIRAGE;
 
 export const PRESENTER = 1200;   // avance d'envoi d'une question, pour les connexions lentes
 export const ENCHAINER = 300;    // avance des scènes sans enjeu de vitesse
@@ -31,9 +32,9 @@ export function creerHorloge({ lire = () => Date.now(), poser = setTimeout, reti
 
 export class Partie {
   // joueurs() : tous les joueurs de la salle, dans l'ordre d'arrivée : {id, nom, score, present}
-  constructor({ joueurs, diffuser, longueur = 5, vues = {}, hasard = Math.random, horloge = creerHorloge() }) {
+  constructor({ joueurs, diffuser, longueur = 5, vues = [], hasard = Math.random, horloge = creerHorloge() }) {
     Object.assign(this, { joueurs, diffuser, longueur, hasard, horloge });
-    this.vues = { qcm: new Set(vues.qcm), buzz: new Set(vues.buzz), bombe: new Set(vues.bombe) };
+    this.vues = vues; // clés des questions déjà vues par les joueurs, la plus récente en dernier
     this.numero = 0;
     this.finie = false;
     this.attentes = new Set();
@@ -48,14 +49,10 @@ export class Partie {
   mot(cat) { const m = this.tire(MOTS[cat].filter(x => x !== this.dernier)); this.dernier = m; return m; }
 
   pioche(type) {
-    const L = QUESTIONS[type], vues = this.vues[type];
-    let reste = L.map((_, i) => i).filter(i => !vues.has(i));
-    if (!reste.length) { const d = this.derniere?.[type]; vues.clear(); reste = L.map((_, i) => i).filter(i => i !== d); }
-    const i = this.tire(reste);
-    (this.derniere ??= {})[type] = i;
-    vues.add(i);
-    const [q, bonne, ...autres] = L[i], r = this.melange([bonne, ...autres]);
-    return { i, q, r, b: r.indexOf(bonne) };
+    const c = TIRAGE.choisir(type, this.vues, this.hasard);
+    this.vues = TIRAGE.retenir(this.vues, c);
+    const [q, bonne, ...autres] = TIRAGE.question(c), r = this.melange([bonne, ...autres]);
+    return { c, q, r, b: r.indexOf(bonne) };
   }
 
   scene(k, donnees = {}, avance = ENCHAINER) {
@@ -129,9 +126,9 @@ export class Partie {
   // Tout le monde répond ; renvoie {q, r, b, res} avec res = [{id, ok, rt, v}]
   async tousRepondent() {
     await this.assezDeMonde();
-    const { i, q, r, b } = this.pioche('qcm'), n = ++this.numero, lu = duree(q), rep = new Map();
+    const { c, q, r, b } = this.pioche('qcm'), n = ++this.numero, lu = duree(q), rep = new Map();
     const inscrits = new Set(this.presents().map(j => j.id));
-    const ouverture = this.scene('qcm', { n, i, q, r, lu, duree: TOUS_REPONDENT }, PRESENTER) + lu + 150;
+    const ouverture = this.scene('qcm', { n, c, q, r, lu, duree: TOUS_REPONDENT }, PRESENTER) + lu + 150;
     await this.attendre(ouverture + TOUS_REPONDENT + MARGE, (j, m) => {
       if (m.t !== 'rep' || m.n !== n || !inscrits.has(j.id) || rep.has(j.id) || ![0, 1, 2, 3].includes(m.v)) return;
       rep.set(j.id, { v: m.v, rt: this.temps(m.rt, ouverture, TOUS_REPONDENT) });
@@ -193,13 +190,13 @@ export class Partie {
     await this.manche('Au buzzer');
     for (let k = 0; k < this.longueur; k++) {
       await this.assezDeMonde();
-      const { i, q, r, b } = this.pioche('buzz'), ms = duree(q) / q.length, total = q.length * ms + FIN_LECTURE;
+      const { c, q, r, b } = this.pioche('buzz'), ms = duree(q) / q.length, total = q.length * ms + FIN_LECTURE;
       const inscrits = new Set(this.presents().map(j => j.id)), hors = new Set(), fautes = [];
       const peut = id => inscrits.has(id) && !hors.has(id) && this.joueur(id)?.present;
       let e = 0, trouve = false;
       while (!trouve && [...inscrits].some(peut)) {
         const n = ++this.numero, buzz = [];
-        const a = this.scene('question', { n, i, q, ms, e, hors: [...hors] }, e ? 700 : PRESENTER);
+        const a = this.scene('question', { n, c, q, ms, e, hors: [...hors] }, e ? 700 : PRESENTER);
         await this.attendre(a + total - e + MARGE, (j, m) => {
           if (m.t !== 'buzz' || m.n !== n || !peut(j.id) || buzz.some(x => x.id === j.id)) return;
           buzz.push({ id: j.id, rt: this.temps(m.rt, a, total - e), arrivee: buzz.length + 1 });
@@ -264,9 +261,9 @@ export class Partie {
           if (id === undefined) throw new Arret();
           await passer(de);
         }
-        const { i, q, r, b } = this.pioche('bombe'), n = ++this.numero;
+        const { c, q, r, b } = this.pioche('bombe'), n = ++this.numero;
         let v = null;
-        this.scene('tour', { n, i, id, suivant: suivant(id), q, r });
+        this.scene('tour', { n, c, id, suivant: suivant(id), q, r });
         const issue = await this.attendre(fin, (j, m) => {
           if (m.t === 'rep' && m.n === n && j.id === id && v === null && [0, 1, 2, 3].includes(m.v)) v = m.v;
         }, () => v !== null || !this.joueur(id)?.present);

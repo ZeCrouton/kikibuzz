@@ -116,8 +116,12 @@ let partie=0; class Stop extends Error{}
 const verif=p=>{if(p!==partie)throw new Stop}, pause=async(p,ms)=>{await new Promise(r=>apres(ms,r));verif(p)};
 const hasard=(a,b)=>a+Math.random()*(b-a), tire=l=>l[Math.floor(Math.random()*l.length)], melange=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[l[i],l[k]]=[l[k],l[i]]}return l};
 const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem('kikibuzz-'+k)??localStorage.getItem('cloue-'+k))??d}catch{return d}}, ecrire=(k,v)=>{try{localStorage.setItem('kikibuzz-'+k,JSON.stringify(v))}catch{}};
-// Pioche sans répétition, retenue d'une partie à l'autre
-function pioche(type){const L=QUESTIONS[type];let vues=lire('vues-'+type,[]);let reste=L.map((_,i)=>i).filter(i=>!vues.includes(i));if(!reste.length){vues=[];reste=L.map((_,i)=>i)}const i=tire(reste);ecrire('vues-'+type,[...vues,i]);const[q,bon,...x]=L[i],r=melange([bon,...x]);return{q,r,b:r.indexOf(bon)}}
+// Questions déjà posées sur ce téléphone, retenues d'une partie à l'autre, seul ou à plusieurs (voir tirage.js)
+function lireVues(){const v=lire('vues',null);if(v)return TIRAGE.propre(v);
+ // Avant la version 1.5, chaque manche avait sa propre liste de numéros
+ const l=['qcm','buzz','bombe'].flatMap(t=>{const a=lire('vues-'+t,[]);return Array.isArray(a)?a.map((n,i)=>[i/a.length,`${t}:${n}`]):[]});return TIRAGE.propre(l.sort((a,b)=>a[0]-b[0]).map(x=>x[1]))}
+const retient=c=>ecrire('vues',TIRAGE.retenir(lireVues(),c));
+function pioche(type){const c=TIRAGE.choisir(type,lireVues());retient(c);const[q,bon,...x]=TIRAGE.question(c),r=melange([bon,...x]);return{q,r,b:r.indexOf(bon)}}
 let ecoute=null; const presse=(v,t=performance.now())=>{if(ecoute)ecoute(v,t)};
 document.querySelectorAll('.touche').forEach(b=>{b.addEventListener('pointerdown',e=>presse(+b.dataset.i,e.timeStamp));b.addEventListener('click',e=>{if(!e.detail)presse(+b.dataset.i)})});
 $('buzz').addEventListener('pointerdown',e=>presse('buzz',e.timeStamp)); $('buzz').addEventListener('click',e=>{if(!e.detail)presse('buzz')}); // clic sans doigt : clavier seulement, sinon un doigt qui se relève répondrait à la question suivante
@@ -128,12 +132,12 @@ const buzzer=on=>{$('buzz').disabled=!on;$('buzz').classList.toggle('pret',on);i
 const attend=(type,ms,visible=true)=>new Promise(r=>{const d=T,c={d,ms};if(visible)chrono=c;const fin=v=>{annule(f);if(ecoute===g)ecoute=null;if(chrono===c)chrono=null;r({v,rt:T-d})},g=v=>{if((v==='buzz')===(type==='buzz'))fin(v)},f=apres(ms,()=>fin(null));ecoute=g});
 const annonce=(t,petit='')=>{const a=$('annonce');a.textContent=t;if(petit){const e=document.createElement('small');e.textContent=petit;a.append(e)}a.classList.remove('va');void a.offsetWidth;a.classList.add('va')};
 const flash=()=>{if(calme)return;const e=$('eclair');e.classList.remove('va');void e.offsetWidth;e.classList.add('va')};
-function scores(){$('joueurs').classList.toggle('deux',J.length>4);$('joueurs').style.setProperty('--n',Math.min(4,J.length));$('sortir').classList.toggle('deux',J.length>4);$('joueurs').innerHTML=J.map(j=>`<li style="--k:${j.k}" class="${j.porte?'porteur':j.on?'actif':''}${j.suit?' prochain':''}${j.absent?' absent':''}"><span>${j.n}</span><b>${j.s}</b>${j.gain?`<i>${j.gain>0?'+':'−'}${Math.abs(j.gain)}</i>`:''}</li>`).join('');J.forEach(j=>j.gain=0)}
+function scores(){$('joueurs').classList.toggle('deux',J.length>4);$('joueurs').style.setProperty('--n',Math.min(4,J.length));$('sortir').classList.toggle('deux',J.length>4);$('joueurs').innerHTML=J.map(j=>`<li style="--k:${j.k}" class="${j.porte?'porteur':j.on?'actif':''}${j.suit?' prochain':''}${j.absent?' absent':''}${j.cause?' cause':''}${j.sourd?' sourd':''}"><span>${j.n}</span><b>${j.s}</b>${j.gain?`<i>${j.gain>0?'+':'−'}${Math.abs(j.gain)}</i>`:''}</li>`).join('');J.forEach(j=>j.gain=0)}
 const gagne=(i,n)=>{const j=J[i],s=Math.max(0,j.s+n);j.gain=s-j.s;j.s=s;if(n>0)j.saut=1.6};
 const montreRep=r=>{$('reponses').classList.toggle('cache',!r);document.querySelectorAll('#reponses span').forEach((e,i)=>{e.textContent=r?r[i]:'';e.parentNode.classList.toggle('vide',!!r&&!r[i])});document.querySelectorAll('[data-i]').forEach(b=>b.classList.remove('bas','non','oui','choisi'))};
 const marque=v=>document.querySelectorAll(`[data-i="${v}"]`).forEach(b=>b.classList.add(b.classList.contains('touche')?'bas':'choisi'));
 const revele=b=>document.querySelectorAll('#reponses div').forEach((x,i)=>{x.classList.remove('oui','non');x.classList.add(i==b?'oui':'non')});
-const texte=t=>{saisie=null;$('question').classList.toggle('long',t.length>85);$('question').textContent=t};
+const texte=t=>{saisie=null;$('question').classList.toggle('long',t.length>85);$('question').classList.toggle('moyen',t.length>26);$('question').textContent=t};
 const taper=(t,ms,deja=0)=>{texte(t);$('question').textContent=t.slice(0,deja);saisie={txt:t,ms,d:T-deja*ms,n:-1}};
 // Qui a la bombe ? phase : 'passe' (elle arrive) ou 'joue' (question posée). suivant : celui qui l'aura après
 function etatBombe(i,suivant,phase){const e=$('tele').classList,n=J[i]?.n??'Un joueur',moi=i===0;e.add('bombe');e.toggle('amoi',moi);J.forEach((j,k)=>{j.porte=k===i;j.suit=k===suivant&&suivant!==i;j.on=false});scores();

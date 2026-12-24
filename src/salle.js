@@ -1,6 +1,6 @@
 // Une salle = un Durable Object : il tient la liste des joueurs et fait tourner la partie.
 import { DurableObject } from 'cloudflare:workers';
-import { Partie, Arret } from './partie.js';
+import { Partie, Arret } from './partie.js'; // charge aussi TIRAGE
 
 const DUREE_SALLE = 12 * 3600e3, MAX_JOUEURS = 8, SILENCE_MAX = 15000;
 const SALON_OUBLIE = 15 * 60e3; // une salle ouverte consomme le quota gratuit : on ferme celles qui ne jouent pas
@@ -72,7 +72,7 @@ export class Salle extends DurableObject {
       j = { jeton, id: this.suivantId++, ws, score, couleur: [0, 1, 2, 3, 4, 5, 6, 7].find(c => !prises.has(c)) };
       this.joueurs.set(jeton, j);
     }
-    Object.assign(j, { nom, present: true, vu: Date.now() });
+    Object.assign(j, { nom, present: true, vocal: false, micro: false, vu: Date.now(), vues: globalThis.TIRAGE.propre(m.vues) });
     this.activite = Date.now();
     this.veille ??= setInterval(() => this.surveiller(), 5000);
     this.diffuserEtat();
@@ -82,7 +82,7 @@ export class Salle extends DurableObject {
 
   // Pendant une partie, l'absent garde sa place et son score ; au salon, il disparaît de la liste
   absent(j) {
-    j.present = false;
+    j.present = j.vocal = j.micro = false;
     j.ws = null;
     if (!this.partie) this.joueurs.delete(j.jeton);
     if (!this.presents().length) {
@@ -110,29 +110,39 @@ export class Salle extends DurableObject {
 
   recevoir(j, m) {
     j.vu = Date.now();
-    if (m.t !== 'quitter') this.activite = Date.now();
+    if (!['quitter', 'vues', 'rtc'].includes(m.t)) this.activite = Date.now();
     if (m.t === 'quitter') {
       const ws = j.ws;
       this.absent(j);
       try { ws.close(1000, 'quitter'); } catch {}
     } else if (m.t === 'reglages' && j === this.hote() && !this.partie) {
       if (['piece', 'distance'].includes(m.lieu)) this.reglages.lieu = m.lieu;
+      if (this.reglages.lieu === 'piece') for (const x of this.liste()) x.vocal = x.micro = false;
       if ([5, 8].includes(m.longueur)) this.reglages.longueur = m.longueur;
       this.diffuserEtat();
     } else if (m.t === 'lancer' && j === this.hote() && !this.partie && this.presents().length > 1) {
-      this.lancer(m.vues);
+      this.lancer();
+    } else if (m.t === 'vues') {
+      j.vues = globalThis.TIRAGE.propre(m.vues);
+    } else if (m.t === 'vocal' && this.reglages.lieu === 'distance') {
+      j.vocal = !!m.on;
+      j.micro = !!(m.on && m.micro);
+      this.diffuserEtat();
+    } else if (m.t === 'rtc' && this.reglages.lieu === 'distance') {
+      // Mise en relation de deux téléphones pour le vocal : le serveur passe le mot sans le lire, le son ne passe pas par lui
+      const s = JSON.stringify({ t: 'rtc', de: j.id, d: m.d }), a = this.presents().find(x => x.id === m.a);
+      if (a && a !== j && a.vocal && j.vocal && s.length < 20000) try { a.ws.send(s); } catch {}
     } else {
       this.partie?.recevoir(j, m);
     }
   }
 
-  async lancer(vues) {
-    const propre = l => (Array.isArray(l) ? l.filter(Number.isInteger).slice(0, 500) : []);
+  async lancer() {
     const partie = this.partie = new Partie({
       joueurs: () => this.liste(),
       diffuser: m => this.diffuser(m),
       longueur: this.reglages.longueur,
-      vues: { qcm: propre(vues?.qcm), buzz: propre(vues?.buzz), bombe: propre(vues?.bombe) },
+      vues: globalThis.TIRAGE.reunir(this.presents().map(j => j.vues)), // ce que chacun a déjà vu, pas seulement l'hôte
     });
     this.diffuserEtat();
     try {
@@ -149,7 +159,7 @@ export class Salle extends DurableObject {
 
   diffuserEtat() {
     const hote = this.hote();
-    const joueurs = this.liste().map(({ id, nom, couleur, score, present }) => ({ id, nom, couleur, score, present }));
+    const joueurs = this.liste().map(({ id, nom, couleur, score, present, vocal, micro }) => ({ id, nom, couleur, score, present, vocal, micro }));
     for (const j of this.presents()) this.envoyer(j.ws, { t: 'etat', toi: j.id, hote: hote?.id, joueurs, enJeu: !!this.partie, ...this.reglages });
   }
   diffuser(m) { const s = JSON.stringify(m); for (const j of this.presents()) try { j.ws.send(s); } catch {} }

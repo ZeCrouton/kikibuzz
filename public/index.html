@@ -50,7 +50,7 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 @keyframes eclair{from{opacity:.95}}
 </style>
 <div id="plateau"><canvas id="scene" aria-label="Le présentateur sur son plateau"></canvas><canvas id="fx" aria-hidden="true"></canvas>
-  <ul id="joueurs" hidden></ul><p id="annonce" role="status"></p><div id="eclair"></div><p id="compte"></p><button id="sortir" hidden>Quitter</button><button id="installer" hidden>Installer</button></div>
+  <ul id="joueurs" hidden></ul><p id="annonce" role="status"></p><div id="eclair"></div><p id="compte"></p><button id="sortir" hidden>Quitter</button><button id="bulle" class="rond" hidden><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path class="barre" d="M4 2l16 20"/></svg></button><button id="microJeu" class="rond" hidden><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/><path class="barre" d="M4 3l16 18"/></svg></button><button id="installer" hidden>Installer</button></div>
 
 <style>
 #ecran{background:var(--encre);border-top:4px solid var(--or);padding:12px 14px 14px;position:relative}
@@ -67,9 +67,10 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 .bombe #joueurs.deux~#compte{top:82px}
 /* Manche de la bombe : jaune et lumineux quand c'est à toi, sombre avec un mot d'attente sinon */
 .bombe #tour{display:flex;align-items:center;justify-content:center;height:42px;border-radius:12px;font:900 21px/1 Lexend,sans-serif;background:var(--k,#33227f);color:var(--encre);white-space:nowrap;overflow:hidden}
-.bombe #question{height:46px;font-size:19px;justify-content:center;text-align:center}
+.bombe #question{height:46px;font-size:19px;line-height:1.15;text-wrap:balance;justify-content:center;text-align:center}
 .bombe.amoi #ecran{background:var(--or);border-top-color:var(--rouge)}
 .bombe.amoi #question{color:var(--encre);font-size:22px;font-weight:900}
+.bombe.amoi #question.moyen{font-size:19px}
 .bombe.amoi #tour{background:var(--rouge);color:#fff;font-size:25px;animation:atoi .4s infinite alternate}
 @keyframes atoi{to{transform:scale(1.03);background:#ff5a1f}}
 .bombe.amoi #pupitre{background:linear-gradient(#ffb21f,#ff5a1f);border-top-color:var(--rouge)}
@@ -198,6 +199,23 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 #presents small{display:block;font-weight:500;font-size:12px;opacity:.85}
 .panneau label.case{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .case input{width:24px;height:24px;accent-color:var(--or);flex:none}
+#avis{position:absolute;inset:118px 16px auto;background:#fff;color:var(--encre);border-radius:12px;padding:12px;text-align:center;font-size:15px;z-index:8}
+/* Se parler à distance : icône barrée quand c'est coupé, verte quand c'est ouvert ; halo vert autour de celui qui parle */
+.rond{position:absolute;left:8px;top:82px;width:48px;height:48px;border-radius:50%;background:var(--encre);border:2px solid #ffffff80;display:grid;place-items:center;z-index:5}
+#microJeu{top:138px}
+#sortir.deux~.rond{top:120px}
+#sortir.deux~#microJeu{top:176px}
+#joueurs[hidden]~.rond{top:8px}
+#joueurs[hidden]~#microJeu{top:64px}
+.rond.monde{border-color:#4dff96;box-shadow:0 0 0 3px #4dff9666}
+.rond svg,#vocal svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.ouvert .barre{display:none}
+.rond.ouvert,#vocal .ouvert{background:var(--c);border-color:#fff}
+#vocal{display:flex;gap:8px}
+#vocal button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;white-space:nowrap}
+#presents li.vocal{border-right:5px solid var(--c)}
+#joueurs li.cause,#presents li.cause{box-shadow:0 0 0 3px #4dff96}
+#joueurs li.sourd span,#presents li.sourd{text-decoration:line-through}
 #reseau{position:absolute;inset:50% 24px auto;background:var(--or);color:var(--encre);border-radius:12px;padding:12px;text-align:center;z-index:9;font-weight:900}
 </style>
 <section id="entrer" class="panneau" hidden>
@@ -219,16 +237,20 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
     <label>Partie <select id="longueur"><option value="5">Courte</option><option value="8">Normale</option></select></label>
   </div>
   <label class="case"><input type="checkbox" id="parle"> Jean-Mi parle sur ce téléphone</label>
+  <div id="vocal" hidden><button id="discuter" class="doux"><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path class="barre" d="M4 2l16 20"/></svg><span></span></button><button id="microSalon" class="doux" hidden><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/><path class="barre" d="M4 3l16 18"/></svg><span></span></button></div>
   <p id="etatSalon" role="status"></p>
   <button id="lancer" class="gros">C'est parti !</button>
   <button id="quitterSalon" class="doux">Quitter</button>
 </section>
 <p id="reseau" role="status" hidden></p>
+<p id="avis" role="status" hidden></p>
 </main>
 <script src="questions.js"></script>
 <script src="voix.js"></script>
 <script src="textes.js"></script>
+<script src="tirage.js"></script>
 <script src="jeu.js"></script>
+<script src="vocal.js"></script>
 <script src="multi.js"></script>
 <script src="appli.js"></script>
 </body>
