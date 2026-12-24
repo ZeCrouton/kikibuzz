@@ -2,14 +2,14 @@
 // Un fichier inchangé (les voix, par exemple) n'est pas téléchargé à nouveau.
 // FICHIERS est rempli par « npm run empreintes » : chemin -> empreinte du contenu.
 const FICHIERS = {
- "appli.js": "f6c3ca7643",
+ "appli.js": "4c62ab5d32",
  "icones/icone-180.png": "68efaf79f0",
  "icones/icone-192.png": "c21970675c",
  "icones/icone-512.png": "5f2d10c4e6",
- "./": "928b935337",
- "jeu.js": "4b80f329b8",
+ "./": "5a186b6d33",
+ "jeu.js": "e2574b9e11",
  "manifest.webmanifest": "8c9efad596",
- "multi.js": "60d1de2ffb",
+ "multi.js": "b741d6da85",
  "polices/lexend-500.woff2": "27cf5288dd",
  "polices/lexend-700.woff2": "52dcdaa127",
  "polices/lexend-900.woff2": "2bc0fc49f8",
@@ -17,7 +17,7 @@ const FICHIERS = {
  "qrcode.mjs": "ea91d7118a",
  "questions.js": "141be7709b",
  "synchro.js": "db530fc099",
- "textes.js": "81aa8849be",
+ "textes.js": "f03a55e20c",
  "voix.js": "f374a86d6c",
  "voix/lot1.mp3": "4da617c641",
  "voix/lot2.mp3": "fa859ea132",

@@ -27,3 +27,7 @@ majInstaller();
 let doigtY=0; addEventListener('touchstart',e=>{doigtY=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.cancelable)return;const d=e.target.closest?.('.panneau,#titre'),dy=e.touches[0].clientY-doigtY;
  const defile=d&&d.scrollHeight>d.clientHeight+1&&(dy>0?d.scrollTop>0:d.scrollTop+d.clientHeight<d.scrollHeight-1);if(!defile)e.preventDefault()},{passive:false});
+
+/* ---------- Pas de sélection de texte ni de fenêtre « définition » de Google en tapant l'écran ---------- */
+addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});
+for(const id of['ecran','pupitre','bilan','scene','fx','joueurs'])$(id).addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});

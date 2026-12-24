@@ -61,6 +61,7 @@ test('partie complète : quatre manches, podium, bon nombre de questions', async
   const s = await simuler({ joue: (j, m, b) => ({ v: Math.random() < .7 ? b : 0, rt: 500 + Math.random() * 3000 }) });
   assert.equal(s.erreur, null);
   assert.deepEqual(s.de('manche').map(x => x.nom), ['Rapidité', 'Au buzzer', 'Vol de points', 'La bombe']);
+  assert.deepEqual(s.de('scores').map(x => [x.nom, x.suivante]), [['Rapidité', 'Au buzzer'], ['Au buzzer', 'Vol de points'], ['Vol de points', 'La bombe']]);
   assert.equal(s.de('qcm').length, 10); assert.equal(s.de('boum').length, 4); assert.equal(s.de('podium').length, 1);
   assert.ok(s.joueurs.every(j => j.score >= 0));
 });

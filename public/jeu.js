@@ -141,7 +141,19 @@ function etatBombe(i,suivant,phase){const e=$('tele').classList,n=J[i]?.n??'Un j
  const bientot=!moi&&suivant===0;$('consigne').classList.toggle('bientot',bientot);$('consigne').textContent=moi?(phase==='passe'?'Prêt ?':'Réponds vite !'):bientot?'Prépare-toi, tu es le suivant !':'Attends ton tour';
  porteur=i;$('annonce').textContent='';if(phase==='passe'){montreRep(null);touches(false);texte('');if(moi){SONS.alerte();navigator.vibrate?.([90,50,90])}else SONS.passe()}}
 const sansBombe=()=>{$('tele').classList.remove('bombe','amoi');J.forEach(j=>{j.porte=j.suit=false})};
-const net=()=>{sansBombe();$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);$('rapide').hidden=true;humeur='';saisie=null;$('annonce').textContent='';J.forEach(j=>{j.on=j.triste=j.suie=j.bz=false});scores();montreRep(null);touches(false);buzzer(false);regard=.5};
+// Écran des scores, entre deux manches et à la fin. avant : les scores au début de la manche, dans l'ordre de J
+const ordreDe=l=>J.map((_,i)=>i).sort((a,b)=>l[b]-l[a]||a-b), rangDe=(l,i)=>l.filter(x=>x>l[i]).length+1;
+function ecranScores(titre,avant,suite){sansBombe();$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=true;$('bilan').hidden=false;$('titreBilan').textContent=titre;$('suiteBilan').textContent=suite;
+ const apresL=J.map(j=>j.s),maxi=Math.max(1,...apresL,...avant),h=J.length>5?40:54;$('classement').style.setProperty('--h',h+'px');$('classement').style.minHeight=J.length*h+'px';
+ const lignes=J.map((j,i)=>{const li=document.createElement('li');li.style.setProperty('--k',j.k);li.classList.toggle('moi',i===0);for(const c of['rang','nom','gain','total']){const e=document.createElement('span');e.className=c;li.append(e)}li.children[1].textContent=j.n;return li});
+ const place=(l,fini)=>{ordreDe(l).forEach((i,r)=>{const li=lignes[i],d=apresL[i]-avant[i];li.style.setProperty('--r',r);li.style.setProperty('--l',Math.max(0,l[i]/maxi*100)+'%');li.children[0].textContent=rangDe(l,i);li.children[3].textContent=l[i];li.classList.toggle('premier',fini&&rangDe(l,i)===1);
+  li.children[2].textContent=fini?(d>0?`+${d}`:d<0?`−${-d}`:''):'';li.children[2].classList.toggle('perdu',d<0)})};
+ $('classement').replaceChildren(...lignes);place(avant,false);apres(calme?0:900,()=>{place(apresL,true);SONS.passe()})}
+// Qui a marqué le plus pendant la manche ?
+function finDeManche(nom,suivante,avant,mot){net();ambiance('or');plan('podium');humeur='joie';regard=.6;const d=J.map((j,i)=>j.s-avant[i]),m=Math.max(...d),g=J.filter((_,i)=>m>0&&d[i]===m);
+ annonce(!g.length?'Aucun gagnant !':g.length>1?'Manche à égalité !':g[0]===J[0]?'Tu gagnes la manche !':`${g[0].n} gagne la manche !`);SONS.manche();if(g.includes(J[0]))lacher();else lacher(0,2,60,4);
+ ecranScores(`Bilan : ${nom}`,avant,`Prochaine manche : ${suivante}`);apres(700,()=>dire(mot))}
+const net=()=>{sansBombe();if(!$('bilan').hidden){$('bilan').hidden=true;$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=false}$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);$('rapide').hidden=true;humeur='';saisie=null;$('annonce').textContent='';J.forEach(j=>{j.on=j.triste=j.suie=j.bz=false});scores();montreRep(null);touches(false);buzzer(false);regard=.5};
 
 /* ---------- Jean-Mi ---------- */
 
@@ -207,9 +219,9 @@ async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la re
    else{touches(true);const a=await attend('rep',Math.max(50,fin-T),false);verif(p);v=a.v;touches(false)}
    if(T>=fin||v==null)break;marque(v);if(v===b){SONS.juste();$('tour').textContent=i?'Bonne réponse !':'BIEN JOUÉ !';await pause(p,650);o++;await passer()}else{SONS.rate();$('tour').textContent=i?'Raté, encore une question':'RATÉ ! ENCORE À TOI';await pause(p,1100)}}
   vit=false;chut();const i=ordre[o%4];touches(false);porteur=-1;net();SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';J[i].suie=J[i].triste=true;gagne(i,-300);scores();const m=mot('boum');annonce('Boum !',m);navigator.vibrate?.(200);await Promise.all([pause(p,900),prete(p,m)]);plan(i);dire(m);texte(i?`${J[i].n} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.');await pause(p,2400);o++}}
-async function lePodium(p,cle){net();$('joueurs').hidden=true;const c=[...J].sort((a,b)=>b.s-a.s),rang=J.filter(j=>j.s>J[0].s).length+1,moi=rang===1;ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
+async function lePodium(p,cle,avant){net();const c=[...J].sort((a,b)=>b.s-a.s),rang=J.filter(j=>j.s>J[0].s).length+1,moi=rang===1;ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
  const rec=cle?lire('record-'+cle,0):0,neuf=cle&&J[0].s>rec;if(neuf)ecrire('record-'+cle,J[0].s);
- texte(neuf?`Nouveau record : ${J[0].s} points !`:'Classement final');montreRep(c.map((j,i)=>`${i+1}. ${j.n}, ${j.s} pts`));annonce(moi?'Tu as gagné !':`${c[0].n} gagne !`);const m=moi?'Victoire ! Tu les as tous battus !':`Victoire de ${c[0].n} ! On se retrouve pour la revanche ?`;await prete(p,m);dire(m);
+ ecranScores('Classement final',avant,neuf?`Nouveau record : ${J[0].s} points !`:'');annonce(moi?'Tu as gagné !':`${c[0].n} gagne !`);const m=moi?'Victoire ! Tu les as tous battus !':`Victoire de ${c[0].n} ! On se retrouve pour la revanche ?`;await prete(p,m);dire(m);
  for(let k=0;k<4;k++){c[0].saut=2;c[1].saut=k%2?1:0;await pause(p,1900);if(k==1)lacher()}
  accueil(moi?`Victoire avec ${J[0].s} points ! On remet ça ?`:`Tu finis ${rang}e avec ${J[0].s} points. La revanche ?`)}
 
@@ -226,8 +238,8 @@ for(const id of['debut','niveau','son']){const v=lire(id);if([...$(id).options].
 document.addEventListener('visibilitychange',()=>{if(document.hidden)chut();else if(AC)AC.resume().catch(()=>{})});
 $('go').onclick=async()=>{const p=++partie;ouvreSon();garderAllume();
  const d=$('debut').value,seule=d[0]=='m'?+d[1]:-1,n=seule<0?+d:5,nb=n==8?6:4;nv=+$('niveau').value;J.forEach(j=>j.s=seule>1?500:0);range();$('titre').hidden=true;$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=$('sortir').hidden=false;
- const M=[()=>rapidite(p,n),()=>auBuzzer(p,n),()=>vol(p,n),()=>laBombe(p,nb)];
- try{if(seule<0){await bienvenue(p);for(const m of M)await m()}else await M[seule]();await lePodium(p,cleRecord())}catch(e){if(!(e instanceof Stop))throw e}};
+ const M=[()=>rapidite(p,n),()=>auBuzzer(p,n),()=>vol(p,n),()=>laBombe(p,nb)],NOMS=['Rapidité','Au buzzer','Vol de points','La bombe'];let avant=J.map(j=>j.s);
+ try{if(seule<0){await bienvenue(p);for(let k=0;k<4;k++){avant=J.map(j=>j.s);await M[k]();if(k<3){const t=mot('scores');await prete(p,t);finDeManche(NOMS[k],NOMS[k+1],avant,t);await pause(p,6500)}}}else await M[seule]();await lePodium(p,cleRecord(),avant)}catch(e){if(!(e instanceof Stop))throw e}};
 J.forEach(j=>{j.s=0}); accueil(); telecharge();
 // Garde l'écran allumé pendant une partie
 let verrou=null; async function garderAllume(){try{if(!verrou||verrou.released)verrou=await navigator.wakeLock?.request('screen')}catch{}}

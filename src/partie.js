@@ -107,11 +107,16 @@ export class Partie {
     await this.pause(PRESENTER + 900 + duree(bonsoir) + 300);
     this.scene('parti', { mot: PARTI });
     await this.pause(ENCHAINER + duree(PARTI) + 300);
-    await this.rapidite();
-    await this.auBuzzer();
-    await this.vol();
-    await this.bombe();
-    this.scene('podium', { mots: [VAINQUEUR, REVANCHE] }, 500);
+    const manches = [['Rapidité', () => this.rapidite()], ['Au buzzer', () => this.auBuzzer()], ['Vol de points', () => this.vol()], ['La bombe', () => this.bombe()]];
+    let avant;
+    for (const [k, [nom, jouer]] of manches.entries()) {
+      avant = this.joueurs().map(j => [j.id, j.score]);
+      await jouer();
+      if (k === manches.length - 1) break;
+      this.scene('scores', { nom, suivante: manches[k + 1][0], avant, mot: this.mot('scores') }, 400);
+      await this.pause(400 + 6500);
+    }
+    this.scene('podium', { avant, mots: [VAINQUEUR, REVANCHE] }, 500);
     await this.pause(11000);
   }
 

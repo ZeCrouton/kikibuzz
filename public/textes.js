@@ -8,6 +8,7 @@ const MOTS={
  autre:["Bien joué, on applaudit !","Et c'est la bonne réponse !","Voilà quelqu'un qui suit !"],
  autreRate:["Oh, la boulette !","C'est non ! Qui veut sa chance ?","Raté ! La voie est libre !"],
  vol:["Au voleur !","Ni vu, ni connu !","Il y a un pickpocket sur mon plateau !","Oh, le hold-up !"],
+ scores:["Bien joué, on applaudit !","Le public est debout !"],
  boum:["Et voilà un brushing offert par la maison !","Ça sent le roussi !","Que quelqu'un ouvre une fenêtre !","Tout le monde va bien ?"]};
 // Ce qu'il dit à voix haute au début de chaque manche
 const REGLES={'Rapidité':'Première manche : rapidité ! Tout le monde répond. Plus tu es rapide, plus tu marques !','Au buzzer':'Au buzzer ! Le premier qui buzze répond. Mais attention… une erreur coûte cent points !','Vol de points':'Vol de points ! Le plus rapide à trouver vole deux cents points à la victime de son choix !','La bombe':'Et maintenant… la bombe ! Réponds juste pour la refiler au voisin. Elle explose sans prévenir !'};

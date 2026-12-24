@@ -125,9 +125,11 @@ const JOUE={
  tour(m,r){retient('bombe',m.i);meche();const i=indice(m.id);etatBombe(i,rang(m.suivant),'joue');texte(m.q);montreRep(m.r);dit(m.q,r);if(i){ecoute=chrono=null;enAttente()}else{repondre(m.n,m.a,70000);chrono=null}},
  verdict(m){ecoute=chrono=null;touches(false);$('reponses').classList.add('attente');marque(m.v);const moi=rang(m.id)===0;(m.ok?SONS.juste:SONS.rate)();$('tour').textContent=m.ok?(moi?'BIEN JOUÉ !':'Bonne réponse !'):moi?'RATÉ ! ENCORE À TOI':'Raté, encore une question'},
  boum(m){tictac=false;net();fermer();chut();porteur=-1;SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';const i=rang(m.id);annonce('Boum !',m.mot);if(!i)navigator.vibrate?.(250);planifier(m.a+900,r2=>{plan(i<0?'hote':i);dit(m.mot,r2);texte(i?`${J[i]?.n??'Un joueur'} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.')})},
- podium(m){net();tictac=false;$('joueurs').hidden=true;const c=[...J].sort((a,b)=>b.s-a.s),place=j=>c.filter(x=>x.s>j.s).length+1,ex=c.filter(j=>j.s===c[0].s);ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
-  montreRep([0,1,2,3].map(i=>c[i]?`${place(c[i])}. ${c[i].n}, ${c[i].s} pts`:''));texte(place(J[0])===1?`Tu termines en tête avec ${J[0].s} points !`:`Tu finis ${place(J[0])}e sur ${c.length} avec ${J[0].s} points.`);annonce(ex.length>1?'Égalité !':ex[0]===J[0]?'Tu as gagné !':`${c[0].n} gagne !`);
+ scores(m){tictac=false;prendsScores(m.scores);finDeManche(m.nom,m.suivante,debutDe(m),m.mot)},
+ podium(m){net();tictac=false;prendsScores(m.scores);const c=[...J].sort((a,b)=>b.s-a.s),place=j=>c.filter(x=>x.s>j.s).length+1,ex=c.filter(j=>j.s===c[0].s);ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
+  ecranScores('Classement final',debutDe(m),place(J[0])===1?'Tu termines en tête !':`Tu finis ${place(J[0])}e sur ${c.length}.`);annonce(ex.length>1?'Égalité !':ex[0]===J[0]?'Tu as gagné !':`${c[0].n} gagne !`);
   planifier(m.a+900,r=>dit(m.mots[0],r));planifier(m.a+1200+TEXTES.duree(m.mots[0]),r=>dit(m.mots[1],r));for(let k=1;k<5;k++)apres(k*1900,()=>{c[0].saut=2;if(k==2)lacher()})}};
+const debutDe=m=>J.map(j=>m.avant.find(x=>x[0]===j.id)?.[1]??j.s);
 const texteBloque=()=>annonce('','Tu as déjà tenté ta chance.');
 const fermer=()=>{ecoute=chrono=null;$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);touches(false);J.forEach(j=>{j.on=false});scores()};
 function reagir(ok,titre,mot){humeur=ok?'joie':'aie';regard=ok?.35:.7;annonce(titre,mot);(ok?SONS.bien:SONS.rate)();if(ok)lacher(0,2.5,70,5);dit(mot);apres(Math.max(1900,TEXTES.duree(mot)),()=>{humeur=''})}
