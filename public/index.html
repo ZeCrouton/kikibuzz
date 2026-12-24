@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kikibuzz</title>
+<meta name="claude:search" content="Jeu de quiz télé pour smartphone, jouable seul contre trois adversaires simulés. Un présentateur blond à lunettes, en costume noir et micro à la main, anime en gros plan un plateau LED moderne : manches rapidité, buzzer, vol de points et bombe. Buzzer rouge et quatre touches de couleur.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--nuit:#0b0629;--rideau:#160b45;--ivoire:#fff;--encre:#160c40;--or:#ffd23e;--rouge:#ff2450;--a:#1f7dff;--b:#ff7f11;--c:#17a84b;--d:#ffd016}
+*{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--nuit);color:var(--ivoire);font:700 16px/1.3 Lexend,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tele{position:relative;height:100%;max-width:470px;margin:auto;display:flex;flex-direction:column;background:var(--nuit);overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="tele">
+<style>
+#plateau{position:relative;flex:1 1 0;min-height:200px;background:var(--rideau)}
+#plateau canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#joueurs{position:absolute;inset:8px 8px auto;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;list-style:none;padding:0}
+#joueurs li{background:#0b0629cc;border-radius:8px;height:30px;padding:0 7px;border-left:4px solid var(--k);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:4px;position:relative;transition:transform .2s}
+#joueurs li.absent{opacity:.45}
+#joueurs.deux i{display:none}
+#joueurs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#joueurs b{font:900 14px/1 Lexend,sans-serif}
+#joueurs li.actif{background:var(--ivoire);color:var(--encre);transform:scale(1.07)}
+#joueurs i{position:absolute;right:6px;top:100%;margin-top:7px;font:900 20px/1 Lexend,sans-serif;font-style:normal;color:#fff;-webkit-text-stroke:5px var(--encre);paint-order:stroke fill;animation:monte 1.5s forwards}
+@keyframes monte{0%{transform:scale(.3)}15%{transform:scale(1.3)}25%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+#annonce{position:absolute;inset:auto 0 22px;text-align:center;font:900 clamp(28px,8.6vw,40px)/.95 Lexend,sans-serif;color:#fff;-webkit-text-stroke:10px var(--encre);paint-order:stroke fill;pointer-events:none;padding:0 12px}
+#annonce small{display:block;font:700 15px/1.2 Lexend,sans-serif;-webkit-text-stroke:6px var(--encre);margin:6px 12px 0;text-wrap:balance}
+#annonce.va{animation:claque .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes claque{from{transform:scale(2.2) rotate(-8deg);opacity:0}}
+#eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#eclair.va{animation:eclair .5s}
+@keyframes eclair{from{opacity:.95}}
+</style>
+<div id="plateau"><canvas id="scene" aria-label="Le présentateur sur son plateau"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+  <ul id="joueurs" hidden></ul><p id="annonce" role="status"></p><div id="eclair"></div><button id="sortir" hidden>Quitter</button></div>
+
+<style>
+#ecran{background:var(--encre);border-top:4px solid var(--or);padding:12px 14px 14px;position:relative}
+#question{font-size:clamp(18px,5vw,21px);line-height:1.25;height:88px;display:flex;align-items:center;color:#fff}
+#question.long{font-size:17px}
+#reponses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+#reponses div{height:52px;border-radius:10px;background:var(--ivoire);color:var(--encre);text-align:left;padding:0 8px 0 0;display:flex;align-items:center;gap:9px;line-height:1.1;overflow:hidden;font-size:15.5px;transition:opacity .2s}
+#reponses svg{width:34px;height:52px;flex:none;background:var(--k);padding:9px}
+#reponses.cache div{background:#2a1c6b;color:transparent}
+#reponses.cache svg{opacity:.35}
+#reponses.attente div:not(.choisi){opacity:.38}
+#reponses .vide{opacity:.12}
+#reponses .non{opacity:.3}
+#reponses .oui{animation:pulse .3s 4 alternate;background:#fff;box-shadow:0 0 0 4px var(--or)}
+#reponses .choisi{box-shadow:0 0 0 4px #fff}
+@keyframes pulse{to{transform:scale(1.04)}}
+#rapide{position:absolute;left:14px;right:14px;top:-20px;width:fit-content;background:var(--k);color:var(--encre);border:3px solid var(--encre);border-radius:999px;padding:5px 14px;font-weight:900;font-size:15px;z-index:4;animation:claque .35s cubic-bezier(.2,1.6,.4,1)}
+</style>
+<section id="ecran">
+  <p id="rapide" role="status" hidden></p>
+  <p id="question"></p>
+  <div id="reponses" class="cache"></div>
+</section>
+
+<style>
+#pupitre{background:linear-gradient(#2a1c6b,#120938);display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:14px 14px calc(16px + env(safe-area-inset-bottom));border-top:3px solid #6a4dff}
+.cote{display:grid;gap:14px}
+.touche{height:62px;border-radius:16px;background:var(--k);display:grid;place-items:center;box-shadow:inset 0 5px 0 #ffffff59,0 7px 0 var(--o),0 9px 0 3px #0b062966;transition:transform .06s,box-shadow .06s,filter .2s}
+.touche svg{width:28px;height:28px}
+.touche:disabled{filter:saturate(.35) brightness(.88);opacity:.75}
+.touche:not(:disabled){animation:allume .45s infinite alternate}
+@keyframes allume{from{filter:brightness(1)}to{filter:brightness(1.22);box-shadow:inset 0 5px 0 #ffffff59,0 7px 0 var(--o),0 0 0 3px #fff,0 0 20px 4px var(--k)}}
+.touche.bas:disabled{outline:4px solid #fff;outline-offset:2px}
+.touche.bas,.touche:not(:disabled):active{transform:translateY(6px);box-shadow:inset 0 5px 0 #ffffff40,0 1px 0 var(--o),0 3px 0 3px #0b062966;filter:none;opacity:1}
+#anneau{--t:1;width:clamp(132px,38vw,156px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--or) calc(var(--t)*1turn),var(--encre) 0)}
+#buzz{width:84%;aspect-ratio:1;border-radius:50%;font:900 30px/1 Lexend,sans-serif;color:#fff;background:radial-gradient(circle at 36% 24%,#ff9d8e 0 7%,#ff4a43 20%,var(--rouge) 52%,#c4003a 100%);box-shadow:0 0 0 6px var(--encre),inset 0 -9px 0 #a00032;transition:transform .06s,box-shadow .06s,filter .2s}
+#buzz:disabled{filter:saturate(.4) brightness(.72)}
+#buzz.pret{animation:appel .5s infinite alternate}
+@keyframes appel{to{box-shadow:0 0 0 6px var(--encre),0 0 0 11px var(--rouge),inset 0 -9px 0 #a00032}}
+#buzz.bas{transform:scale(.93);filter:brightness(1.15);box-shadow:0 0 0 9px var(--encre),inset 0 -2px 0 #a00032}
+</style>
+<section id="pupitre" aria-label="Pupitre">
+  <div class="cote" id="gauche"></div>
+  <div id="anneau"><button id="buzz" disabled>BUZZ</button></div>
+  <div class="cote" id="droite"></div>
+</section>
+
+<style>
+#titre{flex:0 1 auto;overflow-y:auto;padding:26px 20px calc(24px + env(safe-area-inset-bottom));background:var(--encre);border-top:5px solid var(--or);display:grid;gap:14px;text-align:center}
+h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
+#titre p{font-weight:500}
+#go,#titre select{height:56px;border-radius:14px;width:100%}
+#go{background:var(--rouge);color:#fff;font:900 26px/1 Lexend,sans-serif;box-shadow:0 6px 0 #a00032}
+#go:active{transform:translateY(5px);box-shadow:0 1px 0 #a00032}
+#go,#buzz{letter-spacing:.01em}
+.reglages{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.reglages label{display:grid;gap:4px;font-size:14px;text-align:left}
+#record:empty{display:none}
+#prenom{height:46px;width:100%;border:0;border-radius:14px;font:inherit}
+#prenom::placeholder{color:#6b6394}
+#titre select,#prenom{background:var(--ivoire);color:var(--encre);padding:0 10px;font-size:16px}
+#titre select{height:46px;background:var(--ivoire);color:var(--encre);padding:0 10px;font-size:16px}
+#sortir{position:absolute;right:8px;top:74px;min-width:84px;height:44px;padding:0 14px;border-radius:12px;background:var(--encre);border:2px solid #ffffff80;font-size:15px;z-index:5}
+#sortir.deux{top:112px}
+#sortir.basse{top:auto;bottom:-24px}
+#sortir.sur{background:var(--rouge);border-color:#fff}
+#record{color:var(--or)}
+</style>
+<section id="titre">
+  <h1>Kikibuzz !</h1>
+  <p id="soustitre">Jean-Mi t'attend sur le plateau. Trois adversaires aussi.</p>
+  <button id="go">Jouer seul</button>
+  <button id="plusieurs" class="gros" hidden>Jouer à plusieurs</button>
+  <div class="reglages">
+    <label>Ton prénom <input id="prenom" maxlength="10" autocomplete="given-name" enterkeyhint="done" placeholder="Toi"></label>
+    <label>Partie <select id="debut"><option value="5">Courte</option><option value="8">Normale</option><option value="m0">Rapidité seule</option><option value="m1">Buzzer seul</option><option value="m2">Vol seul</option><option value="m3">Bombe seule</option></select></label>
+    <label>Adversaires <select id="niveau"><option value="0">Faciles</option><option value="1" selected>Normaux</option><option value="2">Costauds</option></select></label>
+    <label>Son <select id="son"><option value="tout">Voix et bruitages</option><option value="bruit">Bruitages</option><option value="non">Coupé</option></select></label>
+    <p id="record" style="grid-column:1/-1;text-align:center;font-weight:700"></p>
+  </div>
+</section>
+
+<style>
+.gros{height:56px;border-radius:14px;width:100%;background:var(--or);color:var(--encre);font:900 21px/1 Lexend,sans-serif;box-shadow:0 6px 0 #b88a00}
+.gros:active{transform:translateY(5px);box-shadow:0 1px 0 #b88a00}
+.gros:disabled{filter:saturate(.3) brightness(.8)}
+.panneau{flex:0 1 auto;overflow-y:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:var(--encre);border-top:5px solid var(--or);display:grid;gap:12px}
+.panneau h2{font:900 24px/1.1 Lexend,sans-serif;color:var(--or)}
+.panneau p{font-weight:500}
+.panneau label{display:grid;gap:4px;font-size:14px}
+.panneau input:not([type=checkbox]),.panneau select{height:48px;width:100%;border:0;border-radius:12px;padding:0 12px;background:var(--ivoire);color:var(--encre);font:700 16px Lexend,sans-serif}
+.panneau .doux{height:46px;border-radius:12px;background:#33227f;color:#fff;font-size:15px;padding:0 12px}
+.ligne{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+#code{text-transform:uppercase;letter-spacing:.25em;text-align:center}
+.erreur{color:var(--or);min-height:1.3em}
+.entete{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.entete b{display:block;font:900 clamp(36px,11vw,48px)/1 Lexend,sans-serif;letter-spacing:.08em;color:var(--or)}
+#partager{width:100%;margin-top:8px}
+#qr{width:118px;height:118px;background:#fff;border-radius:10px;padding:6px;flex:none}
+#qr svg{width:100%;height:100%;display:block}
+#presents{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+#presents li{background:#0b0629;border-left:5px solid var(--k);border-radius:8px;padding:8px 8px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#presents.serre{grid-template-columns:repeat(4,minmax(0,1fr))}
+#presents.serre li{padding:8px 6px;font-size:13px;text-overflow:clip}
+#presents.serre small{display:none!important}
+#presents small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.panneau label.case{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.case input{width:24px;height:24px;accent-color:var(--or);flex:none}
+#reseau{position:absolute;inset:50% 24px auto;background:var(--or);color:var(--encre);border-radius:12px;padding:12px;text-align:center;z-index:9;font-weight:900}
+</style>
+<section id="entrer" class="panneau" hidden>
+  <h2>Jouer à plusieurs</h2>
+  <label>Ton prénom <input id="nom" maxlength="10" autocomplete="given-name"></label>
+  <button id="creer" class="gros">Créer une partie</button>
+  <div class="ligne">
+    <label>Code reçu <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <button id="rejoindre" class="doux" style="height:48px">Rejoindre</button>
+  </div>
+  <p class="erreur" id="message" role="status"></p>
+  <button id="retour" class="doux">Retour</button>
+</section>
+<section id="salon" class="panneau" hidden>
+  <div class="entete"><div style="flex:1"><p>Code de la partie <b id="codeSalle"></b></p><button id="partager" class="doux">Inviter avec un lien</button></div><div id="qr"></div></div>
+  <ul id="presents" aria-label="Joueurs"></ul>
+  <div class="ligne" id="choixHote">
+    <label>Vous êtes <select id="lieu"><option value="piece">Même pièce</option><option value="distance">À distance</option></select></label>
+    <label>Partie <select id="longueur"><option value="5">Courte</option><option value="8">Normale</option></select></label>
+  </div>
+  <label class="case"><input type="checkbox" id="parle"> Jean-Mi parle sur ce téléphone</label>
+  <p id="etatSalon" role="status"></p>
+  <button id="lancer" class="gros">C'est parti !</button>
+  <button id="quitterSalon" class="doux">Quitter</button>
+</section>
+<p id="reseau" role="status" hidden></p>
+</main>
+<script src="questions.js"></script>
+<script src="voix.js"></script>
+<script src="textes.js"></script>
+<script src="jeu.js"></script>
+<script src="multi.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "kikibuzz",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "SALLES", "class_name": "Salle" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }]
+}
