@@ -1,6 +1,7 @@
 // Une salle = un Durable Object : il tient la liste des joueurs et fait tourner la partie.
 import { DurableObject } from 'cloudflare:workers';
 import { Partie, Arret } from './partie.js'; // charge aussi TIRAGE
+import '../public/buzzers.js';
 
 const DUREE_SALLE = 12 * 3600e3, MAX_JOUEURS = 8, SILENCE_MAX = 15000;
 const SALON_OUBLIE = 15 * 60e3; // une salle ouverte consomme le quota gratuit : on ferme celles qui ne jouent pas
@@ -72,7 +73,8 @@ export class Salle extends DurableObject {
       const prises = new Set(this.liste().map(x => x.couleur));
       // Arrivé en cours de partie : il démarre avec le score le plus bas du moment
       const score = this.partie ? Math.min(...this.liste().map(x => x.score)) : 0;
-      j = { jeton, id: this.suivantId++, ws, score, couleur: [0, 1, 2, 3, 4, 5, 6, 7].find(c => !prises.has(c)) };
+      const buzzer = globalThis.BUZZERS.attribuer(m.buzzer, this.liste().map(x => x.buzzer));
+      j = { jeton, id: this.suivantId++, ws, score, buzzer, couleur: [0, 1, 2, 3, 4, 5, 6, 7].find(c => !prises.has(c)) };
       this.joueurs.set(jeton, j);
     }
     Object.assign(j, { nom, present: true, vocal: false, micro: false, vu: Date.now(), vues: globalThis.TIRAGE.propre(m.vues) });
@@ -127,6 +129,9 @@ export class Salle extends DurableObject {
       this.diffuserEtat();
     } else if (m.t === 'lancer' && j === this.hote() && !this.partie && this.presents().length > 1) {
       this.lancer();
+    } else if (m.t === 'buzzer') {
+      if (globalThis.BUZZERS.connu(m.c) && !this.liste().some(x => x !== j && x.buzzer === m.c)) j.buzzer = m.c;
+      this.diffuserEtat(); // même refusé : la liste du joueur revient à son vrai buzzer
     } else if (m.t === 'vues') {
       j.vues = globalThis.TIRAGE.propre(m.vues);
     } else if (m.t === 'vocal' && this.reglages.lieu === 'distance') {
@@ -177,7 +182,7 @@ export class Salle extends DurableObject {
 
   diffuserEtat() {
     const hote = this.hote();
-    const joueurs = this.liste().map(({ id, nom, couleur, score, present, vocal, micro }) => ({ id, nom, couleur, score, present, vocal, micro }));
+    const joueurs = this.liste().map(({ id, nom, couleur, score, present, vocal, micro, buzzer }) => ({ id, nom, couleur, score, present, vocal, micro, buzzer }));
     for (const j of this.presents()) this.envoyer(j.ws, { t: 'etat', toi: j.id, hote: hote?.id, joueurs, enJeu: !!this.partie, ...this.reglages });
   }
   diffuser(m) { const s = JSON.stringify(m); for (const j of this.presents()) try { j.ws.send(s); } catch {} }

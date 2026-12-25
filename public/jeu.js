@@ -94,12 +94,17 @@ requestAnimationFrame(image);
 /* ---------- Son ---------- */
 let AC=null; const son=()=>$('son').value;
 // À plusieurs dans la même pièce : muet = ce téléphone ne parle pas, discret = il ne joue pas non plus les jingles
-let muet=false, discret=false; const ouvreSon=()=>{try{AC??=new(window.AudioContext||webkitAudioContext)();AC.resume()}catch{}};
+let muet=false, discret=false; const ouvreSon=()=>{try{AC??=new(window.AudioContext||webkitAudioContext)();AC.resume();chargeBuzzers()}catch{}};
 // Tout le son du jeu passe par ici : l'anti-écho (echo.js) doit savoir ce que joue le haut-parleur
 let SORTIE=null; const hautParleur=()=>{if(!SORTIE){SORTIE=AC.createGain();SORTIE.connect(AC.destination)}return SORTIE};
 const note=(f,d,o={})=>{if(!AC||discret||son()=='non')return;const t=AC.currentTime+(o.a||0),s=AC.createOscillator(),g=AC.createGain();s.type=o.t||'square';s.frequency.setValueAtTime(f,t);if(o.f)s.frequency.exponentialRampToValueAtTime(o.f,t+d);g.gain.setValueAtTime(o.v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(hautParleur());s.start(t);s.stop(t+d)};
 const souffle=(d,v=.4)=>{if(!AC||discret||son()=='non')return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.frequency.value=900;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(hautParleur());s.start()};
 const SONS={buzz:()=>{note(190,.45,{t:'sawtooth',v:.12});note(196,.45,{v:.08})},bien:()=>[523,659,784,1047].forEach((f,i)=>note(f,.3,{a:i*.08,t:'triangle',v:.16})),juste:()=>[784,1047].forEach((f,i)=>note(f,.16,{a:i*.07,t:'triangle',v:.14})),rate:()=>{note(240,.7,{f:90,t:'sawtooth',v:.1})},tic:()=>note(900,.05,{t:'triangle',v:.08}),passe:()=>note(300,.2,{f:900,t:'triangle',v:.12}),nouvelle:()=>{[0,.32,.64].forEach(a=>note(420,.3,{f:860,a,t:'sawtooth',v:.09}));note(70,.7,{f:38,a:1,t:'sine',v:.45});[988,1319].forEach((f,i)=>note(f,.5,{a:1+i*.1,t:'triangle',v:.12}))},alerte:()=>[0,.13,.26].forEach(a=>note(990,.1,{a,v:.13})),boum:()=>{souffle(1.1,.7);note(120,.9,{f:30,t:'sine',v:.4})},manche:()=>[392,392,523,659,784].forEach((f,i)=>note(f,i==4?.7:.16,{a:i*.13,t:'sawtooth',v:.07}))};
+// Le bruit de buzzer de chacun (voir buzzers.js) ; pas encore chargé, ou introuvable : le buzzer classique le remplace
+const BRUITS={}, chargeBuzzer=c=>c==='classique'||!AC?null:BRUITS[c]??=fetch(`buzzers/${c}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(b=>BRUITS[c]=b).catch(()=>{delete BRUITS[c]});
+const chargeBuzzers=()=>Object.keys(BUZZERS.NOMS).forEach(chargeBuzzer);
+function buzzDe(j){const b=BRUITS[j?.buzzer];if(!(b instanceof AudioBuffer))return SONS.buzz();if(discret||son()=='non')return;
+ const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=.8;s.buffer=b;s.connect(g).connect(hautParleur());s.start()}
 // Voix du présentateur : chaque réplique est un morceau de voix/lotN.mp3, retrouvé par son texte (voir voix.js)
 const BRUT={}, SONORE=new Map; let voix=null, micro=null, onde=null, bouche=0;
 const parole=()=>son()=='tout'&&!muet&&!!AC;
@@ -224,7 +229,7 @@ async function auBuzzer(p,n){await manche(p,'Au buzzer','Le premier qui buzze r�
    const suivant=[1,2,3].filter(i=>!hors.has(i)&&quand[i]<fin).sort((x,y)=>quand[x]-quand[y])[0], but=suivant?Math.max(e+350,quand[suivant]):fin;
    const{v,rt}=await attend('buzz',Math.max(50,but-e),false);verif(p);e+=rt;saisie=null;buzzer(false);chut();
    const qui=v?0:suivant??-1;if(qui<0)break;
-   SONS.buzz();flash();J[qui].on=J[qui].bz=true;J[qui].saut=.6;scores();if(!qui)$('buzz').classList.add('bas');plan(qui,true);secousse=.12;annonce(qui?`${J[qui].n} a buzzé !`:'À toi !');montreRep(r);fautes.forEach(f=>document.querySelector(`#reponses [data-i="${f}"]`).classList.add('non'));
+   buzzDe(J[qui]);flash();J[qui].on=J[qui].bz=true;J[qui].saut=.6;scores();if(!qui)$('buzz').classList.add('bas');plan(qui,true);secousse=.12;annonce(qui?`${J[qui].n} a buzzé !`:'À toi !');montreRep(r);fautes.forEach(f=>document.querySelector(`#reponses [data-i="${f}"]`).classList.add('non'));
    let rep;if(qui){await pause(p,1600);const restes=[0,1,2,3].filter(i=>i!==b&&!fautes.includes(i));rep=sait(qui)||Math.random()<Math.min(.9,e/(q.length*MS)-.45)||!restes.length?b:tire(restes)}
    else{touches(true);rep=(await attend('rep',5000)).v;verif(p);touches(false)}
    if(rep!=null)marque(rep);await pause(p,500);trouve=rep===b;$('buzz').classList.remove('bas');J[qui].on=false;gagne(qui,trouve?250:-100);J[qui].triste=!trouve;scores();
@@ -259,6 +264,12 @@ function accueil(t){partie++;taches=[];ecoute=chrono=null;chut();if(t)$('soustit
 let doute=0; const sortie=on=>{clearTimeout(doute);$('sortir').classList.toggle('sur',on);$('sortir').textContent=on?'Vraiment ?':'Quitter';if(on)doute=setTimeout(()=>sortie(false),3000)};
 $('sortir').onclick=()=>{if(!$('sortir').classList.contains('sur'))return sortie(true);sortie(false);if(enLigne)quitterSalle();else accueil('Partie arrêtée. On recommence ?')};
 const nomme=()=>{J[0].n=$('prenom').value.replace(/[<>&"]/g,'').trim()||'Toi';scores()};$('prenom').value=lire('prenom','');$('prenom').onchange=()=>{ecrire('prenom',$('prenom').value.trim());nomme()};$('prenom').onkeydown=e=>{if(e.key==='Enter')$('prenom').blur()};nomme();
+// Ton buzzer : le même choix à l'accueil et au salon. Les adversaires du solo ont le leur, et laissent la place au tien
+const LISTES=['buzzer','buzzerSalon'], monBuzzer=()=>{const c=lire('buzzer','');return BUZZERS.connu(c)?c:'classique'};
+for(const id of LISTES)$(id).replaceChildren(...Object.entries(BUZZERS.NOMS).map(([c,n])=>new Option(n,c)));
+function buzzersSolo(){const pris=[J[0].buzzer=monBuzzer()];['chat','klaxon','chien'].forEach((c,i)=>pris.push(J[i+1].buzzer=BUZZERS.attribuer(c,pris)));LISTES.forEach(id=>{$(id).value=pris[0]})}
+async function choisitBuzzer(c){ecrire('buzzer',c);if(enLigne)envoyer({t:'buzzer',c});else buzzersSolo();ouvreSon();await chargeBuzzer(c);const d=discret;discret=false;buzzDe({buzzer:c});discret=d}
+for(const id of LISTES)$(id).onchange=()=>choisitBuzzer($(id).value);buzzersSolo();
 for(const id of['debut','niveau','son']){const v=lire(id);if([...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).onchange=()=>{ecrire(id,$(id).value);montreRecord();if(id=='son')telecharge()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)chut();else if(AC)AC.resume().catch(()=>{})});
 $('go').onclick=async()=>{const p=++partie;ouvreSon();garderAllume();

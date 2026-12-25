@@ -164,6 +164,7 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 #go,#buzz{letter-spacing:.01em}
 .reglages{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .reglages label{display:grid;gap:4px;font-size:14px;text-align:left}
+.reglages .large{grid-column:1/-1}
 #record:empty{display:none}
 #prenom{height:46px;width:100%;border:0;border-radius:14px;font:inherit}
 #prenom::placeholder{color:#6b6394}
@@ -189,7 +190,8 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
   <button id="plusieurs" class="gros" hidden>Jouer à plusieurs</button>
   <div class="reglages">
     <label>Ton prénom <input id="prenom" maxlength="10" autocomplete="given-name" enterkeyhint="done" placeholder="Toi"></label>
-    <label>Son <select id="son"><option value="tout">Tout</option><option value="bruit">Bruitages</option><option value="non">Coupé</option></select></label>
+    <label>Ton buzzer <select id="buzzer"></select></label>
+    <label class="large">Son <select id="son"><option value="tout">Tout</option><option value="bruit">Bruitages</option><option value="non">Coupé</option></select></label>
   </div>
 </section>
 
@@ -295,6 +297,7 @@ h1{font-size:40px}
     <label>Vous êtes <select id="lieu"><option value="piece">Même pièce</option><option value="distance">À distance</option></select></label>
     <label>Partie <select id="longueur"><option value="5">Courte</option><option value="8">Normale</option></select></label>
   </div>
+  <label>Ton buzzer <select id="buzzerSalon"></select></label>
   <label class="case"><input type="checkbox" id="parle"> Jean-Mi parle sur ce téléphone</label>
   <div id="vocal" hidden><button id="discuter" class="doux"><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path class="barre" d="M4 2l16 20"/></svg><span></span></button><button id="microSalon" class="doux" hidden><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/><path class="barre" d="M4 3l16 18"/></svg><span></span></button></div>
   <p id="etatSalon" role="status"></p>
@@ -308,6 +311,7 @@ h1{font-size:40px}
 <script src="voix.js"></script>
 <script src="textes.js"></script>
 <script src="tirage.js"></script>
+<script src="buzzers.js"></script>
 <script src="jeu.js"></script>
 <script src="vocal.js"></script>
 <script src="multi.js"></script>

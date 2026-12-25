@@ -20,4 +20,6 @@ Gratuit, sans compte et sans publicité.
 
 Les téléphones partagent une horloge commune et chacun mesure lui-même le temps de réaction de son joueur : une connexion lente ne fait pas perdre un buzz.
 
-La voix de Jean-Mi est une voix de synthèse.
+Chacun choisit le bruit de son buzzer. Dans une même partie, il n'y en a pas deux pareils : on reconnaît à l'oreille qui a buzzé.
+
+La voix de Jean-Mi est une voix de synthèse. Les bruits de buzzer sont des enregistrements du domaine public (CC0) venus de freesound.org.
