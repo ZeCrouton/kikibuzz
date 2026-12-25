@@ -23,7 +23,7 @@ const FICHIERS = {
  "./": "a09211af20",
  "jeu.js": "87b2960b1f",
  "manifest.webmanifest": "8c9efad596",
- "multi.js": "b39e64b401",
+ "multi.js": "3cb92fd575",
  "polices/lexend-500.woff2": "27cf5288dd",
  "polices/lexend-700.woff2": "52dcdaa127",
  "polices/lexend-900.woff2": "2bc0fc49f8",
