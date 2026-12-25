@@ -33,7 +33,7 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #plateau{position:relative;flex:1 1 0;min-height:200px;background:var(--rideau)}
 #plateau canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #joueurs{position:absolute;inset:8px 8px auto;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;list-style:none;padding:0}
-#joueurs li{background:#0b0629cc;border-radius:8px;height:30px;padding:0 7px;border-left:4px solid var(--k);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:4px;position:relative;transition:transform .2s}
+#joueurs li{background:#0b0629cc;border-radius:8px;height:34px;padding:0 6px;border-left:4px solid var(--k);font-size:11px;line-height:1.1;display:flex;flex-direction:column;justify-content:center;gap:2px;position:relative;transition:transform .2s}
 #joueurs li.absent{opacity:.45}
 #joueurs.deux i{display:none}
 #joueurs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -61,10 +61,10 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #reponses svg{width:34px;height:52px;flex:none;background:var(--k);padding:9px}
 #reponses.cache div{background:#2a1c6b;color:transparent}
 #reponses.cache svg{opacity:.35}
-#reponses.attente div:not(.choisi){opacity:.38}
+#reponses.attente div:not(.choisi):not(.vide){opacity:.38}
 #tour,#compte{display:none}
 .bombe #compte{display:block;position:absolute;left:8px;top:46px;background:var(--encre);border-radius:999px;padding:6px 12px;font:900 14px/1 Lexend,sans-serif;color:var(--or)}
-.bombe #joueurs.deux~#compte{top:82px}
+.bombe #joueurs.deux~#compte{top:88px}
 /* Manche de la bombe : jaune et lumineux quand c'est à toi, sombre avec un mot d'attente sinon */
 .bombe #tour{display:flex;align-items:center;justify-content:center;height:42px;border-radius:12px;font:900 21px/1 Lexend,sans-serif;background:var(--k,#33227f);color:var(--encre);white-space:nowrap;overflow:hidden}
 .bombe #question{height:46px;font-size:19px;line-height:1.15;text-wrap:balance;justify-content:center;text-align:center}
@@ -171,7 +171,7 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 #titre select{height:46px;background:var(--ivoire);color:var(--encre);padding:0 10px;font-size:16px}
 #sortir{position:absolute;right:8px;top:74px;min-width:84px;height:44px;padding:0 14px;border-radius:12px;background:var(--encre);border:2px solid #ffffff80;font-size:15px;z-index:5}
 #installer{position:absolute;right:10px;top:10px;height:44px;padding:0 14px;border-radius:12px;background:var(--encre);border:2px solid #ffffff80;font-size:15px}
-#sortir.deux{top:112px}
+#sortir.deux{top:84px}
 #sortir.basse{top:auto;bottom:10px;right:auto;left:8px}
 #sortir.sur{background:var(--rouge);border-color:#fff}
 #record{color:var(--or)}

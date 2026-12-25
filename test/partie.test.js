@@ -84,6 +84,12 @@ test('au buzzer, une erreur bloque le joueur et la question reprend où elle en 
   assert.deepEqual(q2.hors, [1]); assert.equal(q2.e, 1000); assert.equal(q2.q, q1.q);
   assert.equal(s.de('exact')[0].id, 2); assert.equal(s.de('buzz')[1].fautes.length, 1);
 });
+test('vol : le voleur est annoncé, et un choix non fait est signalé', async () => {
+  const s = await simuler({ joue: (j, m, b) => m.k === 'voleur' ? null : { v: b, rt: 300 } });
+  const vols = s.de('vol'), premiers = s.de('bilan').filter(x => x.premier).map(x => x.premier);
+  assert.deepEqual(vols.map(v => v.de), premiers);
+  assert.ok(vols.length && vols.every(v => v.hasardee));
+});
 test('le vol rapporte au plus ce que possède la victime', async () => {
   const s = await simuler({ joue: (j, m, b) => ({ v: m.k === 'voleur' ? 0 : b, rt: 300 * j.id }) });
   for (const v of s.de('vol')) assert.ok(v.butin >= 0 && v.butin <= 200 && v.de !== v.vers);

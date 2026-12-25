@@ -125,8 +125,8 @@ function lireVues(){const v=lire('vues',null);if(v)return TIRAGE.propre(v);
 const retient=c=>ecrire('vues',TIRAGE.retenir(lireVues(),c));
 function pioche(type){const c=TIRAGE.choisir(type,lireVues());retient(c);const[q,bon,...x]=TIRAGE.question(c),r=melange([bon,...x]);return{q,r,b:r.indexOf(bon)}}
 let ecoute=null; const presse=(v,t=performance.now())=>{if(ecoute)ecoute(v,t)};
-document.querySelectorAll('.touche').forEach(b=>{b.addEventListener('pointerdown',e=>presse(+b.dataset.i,e.timeStamp));b.addEventListener('click',e=>{if(!e.detail)presse(+b.dataset.i)})});
-$('buzz').addEventListener('pointerdown',e=>presse('buzz',e.timeStamp)); $('buzz').addEventListener('click',e=>{if(!e.detail)presse('buzz')}); // clic sans doigt : clavier seulement, sinon un doigt qui se relève répondrait à la question suivante
+document.querySelectorAll('.touche').forEach(b=>{b.addEventListener('pointerdown',e=>{if(!b.disabled)presse(+b.dataset.i,e.timeStamp)});b.addEventListener('click',e=>{if(!e.detail)presse(+b.dataset.i)})});
+$('buzz').addEventListener('pointerdown',e=>{if(!$('buzz').disabled)presse('buzz',e.timeStamp)}); $('buzz').addEventListener('click',e=>{if(!e.detail)presse('buzz')}); // clic sans doigt : clavier seulement, sinon un doigt qui se relève répondrait à la question suivante
 addEventListener('keydown',e=>{if(!$('titre').hidden)return;const i='1234'.indexOf(e.key);if(i>=0&&!document.querySelector(`.touche[data-i="${i}"]`).disabled)presse(i)});
 const touches=on=>{$('reponses').classList.remove('attente');document.querySelectorAll('.touche').forEach(b=>b.disabled=!on);if(on)document.querySelectorAll('[data-i]').forEach(b=>b.classList.remove('bas','non','oui','choisi'))};
 const buzzer=on=>{$('buzz').disabled=!on;$('buzz').classList.toggle('pret',on);if(on)$('buzz').classList.remove('bas')};
@@ -187,7 +187,10 @@ const autreQue=b=>(b+1+Math.floor(Math.random()*3))%4;
 /* ---------- Manches ---------- */
 // Affiche le plus rapide parmi les bonnes réponses, et ton temps si ce n'est pas toi
 const secondes=ms=>(ms/1000).toFixed(1).replace('.',',')+' s', nomDe=i=>i?J[i].n:J[0].n==='Toi'?'toi':J[0].n;
-function plusRapide(res){const g=res.map((x,i)=>({...x,i})).filter(x=>x.ok).sort((a,b)=>a.rt-b.rt)[0];if(!g)return;const e=$('rapide');e.style.setProperty('--k',J[g.i].k);e.textContent=`Le plus rapide : ${nomDe(g.i)}, ${secondes(g.rt)}`+(g.i&&res[0].ok?` (toi : ${secondes(res[0].rt)})`:'');e.hidden=false}
+function plusRapide(res,pref){const g=res.map((x,i)=>({...x,i})).filter(x=>x.ok).sort((a,b)=>a.rt-b.rt||(b.i===pref)-(a.i===pref))[0];if(!g)return;const e=$('rapide');e.style.setProperty('--k',J[g.i].k);e.textContent=`Le plus rapide : ${nomDe(g.i)}, ${secondes(g.rt)}`+(g.i&&res[0].ok?` (toi : ${secondes(res[0].rt)})`:'');e.hidden=false}
+// Après un vol : qui a pris combien à qui, à la place de la question et des cartes, qui ne sont plus à jour
+function resultatVol(de,vers,butin,hasardee){montreRep(null);const n=i=>J[i]?.n??'Un joueur';
+ texte((hasardee?'Temps écoulé, victime tirée au sort. ':'')+(!butin?'Aucun point à prendre.':de===0?`Tu voles ${butin} points à ${n(vers)}.`:vers===0?`${n(de)} te vole ${butin} points.`:`${n(de)} vole ${butin} points à ${n(vers)}.`))}
 async function tousRepondent(p){ // renvoie, par joueur, {ok, rt}
  const{q,r,b}=pioche('qcm');await prete(p,q);net();plan('hote');dire(q);const lu=audible(q)?duree(q):q.length*26+100;taper(q,lu*.85/q.length);await pause(p,lu+150);montreRep(r);touches(true);SONS.passe();
  const res=J.map((_,i)=>i?{ok:sait(i),rt:Math.min(9800,reflexion(i))}:null);
@@ -201,10 +204,10 @@ async function vol(p,n){await manche(p,'Vol de points','Le plus rapide à trouve
  for(let k=0;k<n;k++){const res=await tousRepondent(p);const bons=res.map((x,i)=>({...x,i})).filter(x=>x.ok).sort((a,b)=>a.rt-b.rt);J.forEach((j,i)=>j.triste=!res[i].ok);
   if(!bons.length){await reaction(p,false,'Personne !','rate');continue}
   const g=bons[0].i;J[g].on=true;J[g].saut=1;scores();SONS.bien();annonce(g?`${J[g].n} va voler…`:'À toi de voler !',!g?'':res[0].ok?'Tu avais bon, mais moins vite.':'');await pause(p,1300);
-  const cibles=[0,1,2,3].filter(i=>i!==g);let c;
+  const cibles=[0,1,2,3].filter(i=>i!==g);let c,hasardee=false;
   if(g){const riche=[...cibles].sort((a,b)=>J[b].s-J[a].s)[0];c=Math.random()<.65?riche:tire(cibles)}
-  else{texte('Qui veux-tu dépouiller ?');montreRep([...cibles.map(i=>`${J[i].n}, ${J[i].s} pts`),'']);touches(true);document.querySelectorAll('[data-i="3"]').forEach(b=>{b.disabled=true;b.classList.add('non')});plan('large');const{v}=await attend('rep',6000);verif(p);touches(false);if(v!=null)marque(v);c=v==null?tire(cibles):cibles[v]}
-  const butin=Math.min(200,J[c].s);plan(c);SONS.passe();gagne(c,-butin);J[c].triste=true;gagne(g,butin);scores();const m=butin?mot('vol'):'Il n\'y avait rien à prendre !';annonce(butin?`${g?J[g].n:'Tu'} ${g?'vole':'voles'} ${c?J[c].n:'tes points'} !`:'Poches vides !',m);await prete(p,m);dire(m);await pause(p,2500)}}
+  else{texte('Qui veux-tu dépouiller ?');montreRep([...cibles.map(i=>`${J[i].n}, ${J[i].s} pts`),'']);touches(true);document.querySelectorAll('[data-i="3"]').forEach(b=>{b.disabled=true;b.classList.add('non')});plan('large');const{v}=await attend('rep',6000);verif(p);touches(false);if(v!=null)marque(v);hasardee=v==null;c=hasardee?tire(cibles):cibles[v]}
+  const butin=Math.min(200,J[c].s);plan(c);SONS.passe();gagne(c,-butin);J[c].triste=true;gagne(g,butin);scores();const m=butin?mot('vol'):'Il n\'y avait rien à prendre !';resultatVol(g,c,butin,hasardee);annonce(butin?`${g?J[g].n:'Tu'} ${g?'vole':'voles'} ${c?J[c].n:'tes points'} !`:'Poches vides !',m);await prete(p,m);dire(m);await pause(p,2500)}}
 async function auBuzzer(p,n){await manche(p,'Au buzzer','Le premier qui buzze répond. Une erreur coûte 100 points !');
  for(let k=0;k<n;k++){const{q,r,b}=pioche('buzz');await prete(p,q);const MS=audible(q)?duree(q)/q.length:52,fin=q.length*MS+4500;net();plan('hote');
   const quand=J.map((_,i)=>i&&Math.random()>.12?q.length*MS*hasard(.62,1.3)*[1.25,1.08,.9][nv]*(.85+TEMPS[i]*.15):Infinity), hors=new Set;let e=0,trouve=false,fautes=[];

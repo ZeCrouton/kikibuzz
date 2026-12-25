@@ -105,13 +105,13 @@ const JOUE={
  manche(m,r){net();porteur=-1;tictac=false;const[amb,regle]=AVANT_REGLE[m.nom];ambiance(amb);plan('large');SONS.manche();annonce(m.nom);texte(regle);humeur='joie';J.forEach(j=>{j.saut=1});planifier(m.a+900,r2=>{humeur='';plan('hote');dit(REGLES[m.nom],r2)})},
  attente(){net();tictac=false;porteur=-1;plan('hote');annonce('On t’attend…');texte('Tu es seul dans la partie. J’attends le retour des autres pendant une minute.')},
  qcm(m,r){retient(m.c);net();plan('hote');dit(m.q,r);taper(m.q,m.lu*.85/m.q.length);saisie.d-=r;const o=m.a+m.lu+150;planifier(o,()=>{montreRep(m.r);SONS.passe();repondre(m.n,o,m.duree)})},
- bilan(m){ecoute=chrono=null;touches(false);J.forEach(j=>{j.on=false});texte(m.q);montreRep(m.r);const res=J.map(j=>m.res.find(x=>x.id===j.id)??{ok:false,v:null,rt:0}),x=res[0];if(x.v!=null)marque(x.v);revele(m.b);plusRapide(res);
+ bilan(m){ecoute=chrono=null;touches(false);J.forEach(j=>{j.on=false});texte(m.q);montreRep(m.r);const res=J.map(j=>m.res.find(x=>x.id===j.id)??{ok:false,v:null,rt:0}),x=res[0];if(x.v!=null)marque(x.v);revele(m.b);plusRapide(res,rang(m.premier));
   if(!m.mots)return annonce(x.ok?'Bien vu !':x.v==null?'Trop tard !':'Raté !');
   const mot=phrase(m.mots,x.ok?'bien':x.v==null?'tard':'rate');reagir(x.ok,x.ok?'Bien vu !':x.v==null?'Trop tard !':'Raté !',mot)},
  voleur(m,r){const g=rang(m.id);plan(g?g:'large');montreRep([0,1,2,3].map(i=>{const j=J[rang(m.cibles[i])];return j?`${j.n}, ${j.s} pts`:''}));SONS.bien();if(J[g]){J[g].on=true;J[g].saut=1;scores()}
   if(g){annonce(`${J[g]?.n??'Un joueur'} va voler…`);texte(`${J[g]?.n??'Il'} choisit sa victime.`);enAttente()}
   else{annonce('À toi de voler !');texte('Qui veux-tu dépouiller ?');repondre(m.n,m.a,m.duree,[0,1,2,3].filter(i=>m.cibles[i]===undefined))}},
- vol(m,r){ecoute=chrono=null;touches(false);J.forEach(j=>{j.on=false});scores();const de=rang(m.de),v=rang(m.vers);plan(v,false);SONS.passe();annonce(m.butin?`${de?J[de]?.n??'Il':'Tu'} ${de?'vole':'voles'} ${v?J[v]?.n??'':'tes points'} !`:'Poches vides !',m.mot);humeur=v?'joie':'aie';apres(2200,()=>{humeur=''});dit(m.mot,r)},
+ vol(m,r){ecoute=chrono=null;touches(false);J.forEach(j=>{j.on=false});scores();const de=rang(m.de),v=rang(m.vers);plan(v,false);resultatVol(de,v,m.butin,m.hasardee);SONS.passe();annonce(m.butin?`${de?J[de]?.n??'Il':'Tu'} ${de?'vole':'voles'} ${v?J[v]?.n??'':'tes points'} !`:'Poches vides !',m.mot);humeur=v?'joie':'aie';apres(2200,()=>{humeur=''});dit(m.mot,r)},
  question(m,r){if(!m.e){retient(m.c);net()}else{$('annonce').textContent='';montreRep(null);J.forEach(j=>{j.bz=j.on=false});scores()}
   plan('hote',!!m.e);dit(m.q,r,Math.max(0,m.e-300));if(!audible(m.q))parle=T+Math.max(0,m.q.length*m.ms-m.e);taper(m.q,m.ms,Math.min(m.q.length,Math.floor(m.e/m.ms)));saisie.d-=r;
   const libre=!m.hors.includes(J[0].id);buzzer(libre);if(!libre){annonce('','');texteBloque()}

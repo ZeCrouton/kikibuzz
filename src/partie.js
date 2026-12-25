@@ -168,21 +168,22 @@ export class Partie {
       const premiers = bons.filter(x => x.rt === bons[0].rt), voleur = bons.length && this.tire(premiers).id;
       const cibles = this.presents().filter(j => j.id !== voleur).sort((a, b) => b.score - a.score).slice(0, 4).map(j => j.id);
       if (!bons.length || !cibles.length) { await this.commenter(bilan); continue; }
-      this.scene('bilan', bilan);
+      this.scene('bilan', { ...bilan, premier: voleur });
       await this.pause(ENCHAINER + 1500);
-      let victime = cibles[0];
+      let victime = cibles[0], hasardee = false;
       if (cibles.length > 1) {
         const n = ++this.numero, a = this.scene('voleur', { n, id: voleur, cibles, duree: CHOIX_VICTIME });
         let choix = null;
         await this.attendre(a + CHOIX_VICTIME + MARGE, (j, m) => {
           if (m.t === 'rep' && m.n === n && j.id === voleur && choix === null && cibles[m.v] !== undefined) choix = m.v;
         }, () => choix !== null || !this.joueur(voleur)?.present);
+        hasardee = choix === null;
         victime = cibles[choix ?? Math.floor(this.hasard() * cibles.length)];
       }
       const butin = Math.min(200, this.joueur(victime)?.score ?? 0), mot = butin ? this.mot('vol') : RIEN;
       this.gagne(this.joueur(victime), -butin);
       this.gagne(this.joueur(voleur), butin);
-      this.scene('vol', { de: voleur, vers: victime, butin, mot });
+      this.scene('vol', { de: voleur, vers: victime, butin, mot, hasardee });
       await this.pause(ENCHAINER + Math.max(2500, duree(mot) + 400));
     }
   }
