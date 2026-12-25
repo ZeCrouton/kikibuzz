@@ -13,8 +13,26 @@ const MOTS={
  boum:["Et voilà un brushing offert par la maison !","Ça sent le roussi !","Que quelqu'un ouvre une fenêtre !","Tout le monde va bien ?","Boum ! Et voilà le travail !", "Mon beau costume !", "On va avoir besoin d'un aspirateur."]};
 // Ce qu'il dit à voix haute au début de chaque manche
 const REGLES={'Rapidité':'Première manche : rapidité ! Tout le monde répond. Plus tu es rapide, plus tu marques !','Au buzzer':'Au buzzer ! Le premier qui buzze répond. Mais attention… une erreur coûte cent points !','Vol de points':'Vol de points ! Le plus rapide à trouver vole deux cents points à la victime de son choix !','La bombe':'Et maintenant… la bombe ! Réponds juste pour la refiler au voisin. Elle explose sans prévenir !'};
-const BONSOIR=['Bonsoir ! Je suis Jean-Mi Cro ! Les intimes disent… Jean-Mi. Bienvenue dans Kikibuzz !',"Bonsoir à tous ! C'est Jean-Mi, et ce soir, ça va chauffer ! Bienvenue dans Kikibuzz !"];
-const PARTI="Tout le monde est prêt ? Alors… c'est parti !", VAINQUEUR='Et nous avons un vainqueur !', REVANCHE='Quelle partie ! On se retrouve pour la revanche ?', RIEN="Il n'y avait rien à prendre !";
+const BONSOIR=['Bonsoir ! Je suis Jean-Mi Cro ! Les intimes disent… Jean-Mi. Bienvenue dans Kikibuzz !',"Bonsoir à tous ! C'est Jean-Mi, et ce soir, ça va chauffer ! Bienvenue dans Kikibuzz !",
+"Bonsoir, bonsoir ! Jean-Mi Cro pour vous servir ! Installez-vous, Kikibuzz commence !",
+"Mais qui voilà ? Mes candidats préférés ! C'est Jean-Mi, et vous êtes dans Kikibuzz !",
+"Bonsoir la compagnie ! J'ai mis mon plus beau costume, alors soyez à la hauteur ! C'est Kikibuzz !",
+"Ah, vous revoilà ! Je n'ai pas bougé, j'ai juste refait mon brushing. Bienvenue dans Kikibuzz !",
+"En direct du plateau, voici Kikibuzz ! Et moi, c'est Jean-Mi. Oui, le célèbre !",
+"Bonsoir ! Chauffez vos pouces, réveillez vos neurones, Jean-Mi est dans la place !",
+"Mesdames, messieurs… et les autres ! Bienvenue dans Kikibuzz, le quiz qui buzze plus vite que son ombre !",
+"Coucou ! C'est votre Jean-Mi ! J'espère que vous avez révisé, moi pas du tout !",
+"Silence sur le plateau… Moteur… Et bienvenue dans Kikibuzz, avec votre serviteur, Jean-Mi Cro !",
+"Bonsoir ! On m'annonce que le niveau sera très élevé ce soir. On m'a peut-être menti. C'est Kikibuzz !",
+"Quelle joie de vous accueillir ! Posez les chips, attrapez le buzzer, c'est l'heure de Kikibuzz !",
+"Salut à toutes et à tous ! Ici Jean-Mi Cro, l'homme dont les lunettes en savent plus que vous !"];
+const PARTI=["Tout le monde est prêt ? Alors… c'est parti !",
+"Vous êtes prêts ? Moi, je suis né prêt ! On y va !",
+"Les pouces sur les touches… Que le meilleur gagne !",
+"Plus un bruit ! La première question arrive !",
+"Allez, assez bavardé. Enfin, surtout moi. C'est parti !",
+"Trois… deux… un… buzzez !"];
+const VAINQUEUR='Et nous avons un vainqueur !', REVANCHE='Quelle partie ! On se retrouve pour la revanche ?', RIEN="Il n'y avait rien à prendre !";
 const cle=t=>t.toLowerCase().normalize('NFD').replace(/œ/g,'oe').replace(/[^a-z0-9]/g,'');
 const duree=t=>globalThis.VOIX[cle(t)]?.[3] ?? t.length*58;
 return {MOTS,REGLES,BONSOIR,PARTI,VAINQUEUR,REVANCHE,RIEN,cle,duree};

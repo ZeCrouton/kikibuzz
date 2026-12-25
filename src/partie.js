@@ -103,8 +103,9 @@ export class Partie {
     const bonsoir = this.tire(BONSOIR);
     this.scene('bonsoir', { mot: bonsoir }, PRESENTER);
     await this.pause(PRESENTER + 900 + duree(bonsoir) + 300);
-    this.scene('parti', { mot: PARTI });
-    await this.pause(ENCHAINER + duree(PARTI) + 300);
+    const parti = this.tire(PARTI);
+    this.scene('parti', { mot: parti });
+    await this.pause(ENCHAINER + duree(parti) + 300);
     const manches = [['Rapidité', () => this.rapidite()], ['Au buzzer', () => this.auBuzzer()], ['Vol de points', () => this.vol()], ['La bombe', () => this.bombe()]];
     let avant;
     for (const [k, [nom, jouer]] of manches.entries()) {
