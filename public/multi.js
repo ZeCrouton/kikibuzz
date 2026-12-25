@@ -78,7 +78,7 @@ function afficherSalon(){const m=salle, hote=m.hote===m.toi, n=m.joueurs.length;
   import('./qrcode.mjs').then(({default:qrcode})=>{const q=qrcode(0,'M');q.addData(location.href);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0})}).catch(()=>{})}
  $('presents').classList.toggle('serre',n>4);
  $('presents').replaceChildren(...J.map((j,i)=>{const e=document.createElement('li'),p=document.createElement('small');e.style.setProperty('--k',j.k);e.textContent=j.n+(i?'':' (toi)');e.className=[j.vocal&&'vocal',j.cause&&'cause',j.sourd&&'sourd'].filter(Boolean).join(' ');p.textContent=(j.sourd?'voix coupée':j.liaison?'connexion…':j.micro?'micro ouvert':j.vocal?'écoute':j.hote?'mène la partie':'prêt')+(j.s?`, ${j.s} pts`:'');e.append(p);return e}));
- const b=$('buzzerSalon');for(const o of b.options){const x=J.find((j,i)=>i&&j.buzzer===o.value);o.disabled=!!x;o.textContent=BUZZERS.NOMS[o.value]+(x?` (${x.n})`:'')}b.value=J[0].buzzer??monBuzzer();
+ const b=$('buzzerSalon');for(const o of b.options){const x=J.find((j,i)=>i&&j.buzzer===o.value);o.disabled=!!x;o.textContent=BUZZERS.NOMS[o.value]+(x?` (${x.n})`:'')}b.value=BUZZERS.connu(J[0].buzzer)?J[0].buzzer:monBuzzer();
  $('choixHote').hidden=$('lancer').hidden=!hote;$('lieu').value=m.lieu;$('longueur').value=m.longueur;$('lancer').disabled=n<2;
  $('etatSalon').textContent=n<2?'Il faut au moins deux joueurs. Donne le code ou fais scanner l’image.':hote?`${n} joueurs. Tu peux lancer.`:`${nomme2(m.hote)} lance la partie.`}
 for(const id of['lieu','longueur'])$(id).onchange=()=>envoyer({t:'reglages',lieu:$('lieu').value,longueur:+$('longueur').value});

@@ -22,4 +22,4 @@ Les téléphones partagent une horloge commune et chacun mesure lui-même le tem
 
 Chacun choisit le bruit de son buzzer. Dans une même partie, il n'y en a pas deux pareils : on reconnaît à l'oreille qui a buzzé.
 
-La voix de Jean-Mi est une voix de synthèse. Les bruits de buzzer sont des enregistrements du domaine public (CC0) venus de freesound.org.
+La voix de Jean-Mi est une voix de synthèse. Les bruits de buzzer ont été créés pour le jeu, par synthèse.

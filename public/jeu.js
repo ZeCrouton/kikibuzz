@@ -267,7 +267,7 @@ const nomme=()=>{J[0].n=$('prenom').value.replace(/[<>&"]/g,'').trim()||'Toi';sc
 // Ton buzzer : le même choix à l'accueil et au salon. Les adversaires du solo ont le leur, et laissent la place au tien
 const LISTES=['buzzer','buzzerSalon'], monBuzzer=()=>{const c=lire('buzzer','');return BUZZERS.connu(c)?c:'classique'};
 for(const id of LISTES)$(id).replaceChildren(...Object.entries(BUZZERS.NOMS).map(([c,n])=>new Option(n,c)));
-function buzzersSolo(){const pris=[J[0].buzzer=monBuzzer()];['chat','klaxon','chien'].forEach((c,i)=>pris.push(J[i+1].buzzer=BUZZERS.attribuer(c,pris)));LISTES.forEach(id=>{$(id).value=pris[0]})}
+function buzzersSolo(){const pris=[J[0].buzzer=monBuzzer()];['guitare','robot','flipper'].forEach((c,i)=>pris.push(J[i+1].buzzer=BUZZERS.attribuer(c,pris)));LISTES.forEach(id=>{$(id).value=pris[0]})}
 async function choisitBuzzer(c){ecrire('buzzer',c);if(enLigne)envoyer({t:'buzzer',c});else buzzersSolo();ouvreSon();await chargeBuzzer(c);const d=discret;discret=false;buzzDe({buzzer:c});discret=d}
 for(const id of LISTES)$(id).onchange=()=>choisitBuzzer($(id).value);buzzersSolo();
 for(const id of['debut','niveau','son']){const v=lire(id);if([...$(id).options].some(o=>o.value===v))$(id).value=v;$(id).onchange=()=>{ecrire(id,$(id).value);montreRecord();if(id=='son')telecharge()}}
