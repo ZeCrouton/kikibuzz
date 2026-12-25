@@ -12,15 +12,16 @@ const nomme2=id=>J[rang(id)]?.n??'Un joueur';
 const montre=id=>{for(const s of['titre','entrer','salon'])$(s).hidden=s!==id;const jeu=!id;$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=$('sortir').hidden=!jeu};
 
 /* ---------- Entrer dans une salle ---------- */
-let jeton=null; try{jeton=sessionStorage.getItem('kikibuzz-jeton')}catch{}
-if(!jeton){jeton=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{sessionStorage.setItem('kikibuzz-jeton',jeton)}catch{}}
+// Gardé sur le téléphone : l'app fermée puis rouverte retrouve sa place et son score
+let jeton=lire('jeton',null);
+if(!jeton){jeton=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');ecrire('jeton',jeton)}
 const message=t=>{$('message').textContent=t};
 function ouvrirEntree(){accueil();montre('entrer');$('nom').value=lire('prenom','');message('')}
 function monNom(){const n=$('nom').value.trim();if(!n){message('Écris ton prénom pour entrer.');$('nom').focus();return''}ecrire('prenom',n);$('prenom').value=n;nomme();return n}
 $('plusieurs').onclick=ouvrirEntree;
-$('retour').onclick=()=>{history.replaceState(null,'',location.pathname);montre('titre')};
+$('retour').onclick=()=>{if(ws)sortirSalle();history.replaceState(null,'',location.pathname);montre('titre')};
 $('creer').onclick=async()=>{if(!monNom())return;ouvreSon();$('creer').disabled=true;message('Création…');
- try{const r=await fetch('/api/creer',{method:'POST'});if(!r.ok)throw 0;code=(await r.json()).code;connecter()}catch{message('Création impossible. Vérifie ta connexion et réessaie.')}$('creer').disabled=false};
+ try{const r=await fetch('/api/creer',{method:'POST'});if(!r.ok)throw 0;const c=(await r.json()).code;if(!$('entrer').hidden){code=c;connecter()}}catch{message('Création impossible. Vérifie ta connexion et réessaie.')}$('creer').disabled=false};
 $('rejoindre').onclick=()=>{if(!monNom())return;const c=$('code').value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){message('Le code contient 4 lettres.');return}ouvreSon();code=c;connecter()};
 $('code').onkeydown=e=>{if(e.key==='Enter')$('rejoindre').click()};
 
@@ -48,13 +49,15 @@ setInterval(()=>envoyer({t:'sync',c:performance.now()}),5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ws?.readyState===1)caler()});
 
 /* ---------- Messages du serveur ---------- */
+let derniereScene=0;
 function recevoir(m){
  if(m.t==='sync'){mesures.push({envoi:m.c,serveur:m.s,retour:performance.now()});if(mesures.length>40)mesures.shift();if(mesures.length>=4||!calage)calage=calculer?.(mesures)??calage}
  else if(m.t==='erreur')sortirSalle(m.texte);
  else if(m.t==='etat')recevoirEtat(m);
  else if(m.t==='rtc')VOCAL.signal(m);
  else if(m.t==='repondu'){const j=J[rang(m.id)];if(j){j.on=j.bz=true;scores()}}
- else if(m.t==='scene'){for(const t of textesDe(m))charge(t);planifier(m.a,retard=>jouer(m,retard),m.k)}}
+ else if(m.t==='scene'){if(m.a===derniereScene)return;derniereScene=m.a; // au retour d'une coupure, le serveur renvoie la scène en cours
+  for(const t of textesDe(m))charge(t);planifier(m.a,retard=>jouer(m,retard),m.k)}}
 const textesDe=m=>[m.mot,m.k==='qcm'||m.k==='question'||m.k==='tour'?m.q:null,m.k==='manche'?REGLES[m.nom]:null,...(m.mots?Object.values(m.mots):[])].filter(Boolean);
 
 function recevoirEtat(m){const avant=salle;salle=m;entre=true;essais=0;reseau('');enLigne=true;
@@ -92,7 +95,7 @@ const chronometre=(ms,ecoule)=>{chrono={d:T-ecoule,ms}};
 function prendsScores(s){let bouge=false;for(const[id,n]of s){const j=J[rang(id)];if(j&&j.s!==n){j.gain=n-j.s;if(j.gain>0)j.saut=1.6;j.s=n;bouge=true}}if(bouge)scores()}
 // Ouvre les quatre touches et envoie l'appui avec son temps, mesuré sur ce téléphone
 function repondre(n,ouverture,ms,interdites=[]){touches(true);interdites.forEach(i=>document.querySelectorAll(`[data-i="${i}"]`).forEach(b=>{b.disabled=true;b.classList.add('non')}));
- chronometre(ms,heure()-ouverture);planifier(ouverture+ms,()=>{if(ecoute===moi){ecoute=null;touches(false)}if(chrono)chrono=null});
+ chronometre(ms,heure()-ouverture);const c=chrono;planifier(ouverture+ms,()=>{if(ecoute===moi){ecoute=null;touches(false)}if(chrono===c)chrono=null});
  const moi=(v,t)=>{if(v==='buzz'||interdites.includes(v))return;ecoute=chrono=null;touches(false);marque(v);monBruit();navigator.vibrate?.(30);envoyer({t:'rep',n,v,rt:heure(t)-ouverture})};ecoute=moi}
 const monBruit=()=>{const d=discret;discret=false;SONS.buzz();discret=d};
 const enAttente=()=>{touches(false);$('reponses').classList.add('attente')};
@@ -106,6 +109,7 @@ const JOUE={
  attente(){net();tictac=false;porteur=-1;plan('hote');annonce('On t’attend…');texte('Tu es seul dans la partie. J’attends le retour des autres pendant une minute.')},
  qcm(m,r){retient(m.c);net();plan('hote');dit(m.q,r);taper(m.q,m.lu*.85/m.q.length);saisie.d-=r;const o=m.a+m.lu+150;planifier(o,()=>{montreRep(m.r);SONS.passe();repondre(m.n,o,m.duree)})},
  bilan(m){ecoute=chrono=null;touches(false);J.forEach(j=>{j.on=false});texte(m.q);montreRep(m.r);const res=J.map(j=>m.res.find(x=>x.id===j.id)??{ok:false,v:null,rt:0}),x=res[0];if(x.v!=null)marque(x.v);revele(m.b);plusRapide(res,rang(m.premier));
+  if(!m.res.some(x=>x.id===J[0].id)){annonce('','Tu joues à la prochaine question.');if(m.mots&&salle.lieu==='piece')dit(m.mots.tous);return}
   if(!m.mots)return annonce(x.ok?'Bien vu !':x.v==null?'Trop tard !':'Raté !');
   const mot=phrase(m.mots,x.ok?'bien':x.v==null?'tard':'rate');reagir(x.ok,x.ok?'Bien vu !':x.v==null?'Trop tard !':'Raté !',mot)},
  voleur(m,r){const g=rang(m.id);plan(g?g:'large');montreRep([0,1,2,3].map(i=>{const j=J[rang(m.cibles[i])];return j?`${j.n}, ${j.s} pts`:''}));SONS.bien();if(J[g]){J[g].on=true;J[g].saut=1;scores()}
@@ -114,7 +118,7 @@ const JOUE={
  vol(m,r){ecoute=chrono=null;touches(false);J.forEach(j=>{j.on=false});scores();const de=rang(m.de),v=rang(m.vers);plan(v,false);resultatVol(de,v,m.butin,m.hasardee);SONS.passe();annonce(m.butin?`${de?J[de]?.n??'Il':'Tu'} ${de?'vole':'voles'} ${v?J[v]?.n??'':'tes points'} !`:'Poches vides !',m.mot);humeur=v?'joie':'aie';apres(2200,()=>{humeur=''});dit(m.mot,r)},
  question(m,r){if(!m.e){retient(m.c);net()}else{$('annonce').textContent='';montreRep(null);J.forEach(j=>{j.bz=j.on=false});scores()}
   plan('hote',!!m.e);dit(m.q,r,Math.max(0,m.e-300));if(!audible(m.q))parle=T+Math.max(0,m.q.length*m.ms-m.e);taper(m.q,m.ms,Math.min(m.q.length,Math.floor(m.e/m.ms)));saisie.d-=r;
-  const libre=!m.hors.includes(J[0].id);buzzer(libre);if(!libre){annonce('','');texteBloque()}
+  const libre=!m.hors.includes(J[0].id);buzzer(libre);if(!libre)annonce('',m.tard?.includes(J[0].id)?'Tu joues à la prochaine question.':'Tu as déjà tenté ta chance.')
   if(libre)ecoute=(v,t)=>{if(v!=='buzz')return;ecoute=null;envoyer({t:'buzz',n:m.n,rt:heure(t)-m.a});saisie=null;buzzer(false);$('buzz').classList.add('bas');monBruit();navigator.vibrate?.(40)}},
  buzz(m,r){ecoute=null;saisie=null;buzzer(false);chut();if(!r)SONS.buzz();flash();const q=rang(m.id),j=J[q];if(j){j.on=j.bz=true;j.saut=.6}scores();plan(q<0?'hote':q,true);secousse=.12;annonce(q?`${j?.n??'Un joueur'} a buzzé !`:'À toi !',m.exaequo?'Égalité, tirage au sort !':'');montreRep(m.r);
   m.fautes.forEach(f=>document.querySelector(`#reponses [data-i="${f}"]`).classList.add('non'));if(q)enAttente();else{repondre(m.n,m.a,m.duree);m.fautes.forEach(f=>document.querySelector(`#reponses [data-i="${f}"]`).classList.add('non'))}},
@@ -130,9 +134,8 @@ const JOUE={
  scores(m){tictac=false;prendsScores(m.scores);finDeManche(m.nom,m.suivante,debutDe(m),m.mot)},
  podium(m){net();tictac=false;prendsScores(m.scores);const c=[...J].sort((a,b)=>b.s-a.s),place=j=>c.filter(x=>x.s>j.s).length+1,ex=c.filter(j=>j.s===c[0].s);ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
   ecranScores('Classement final',debutDe(m),place(J[0])===1?'Tu termines en tête !':`Tu finis ${place(J[0])}e sur ${c.length}.`);annonce(ex.length>1?'Égalité !':ex[0]===J[0]?'Tu as gagné !':`${c[0].n} gagne !`);
-  planifier(m.a+900,r=>dit(m.mots[0],r));planifier(m.a+1200+TEXTES.duree(m.mots[0]),r=>dit(m.mots[1],r));for(let k=1;k<5;k++)apres(k*1900,()=>{c[0].saut=2;if(k==2)lacher()})}};
+  planifier(m.a+900,r=>dit(m.mots[0],r));if(m.mots[1])planifier(m.a+1200+TEXTES.duree(m.mots[0]),r=>dit(m.mots[1],r));for(let k=1;k<5;k++)apres(k*1900,()=>{c[0].saut=2;if(k==2)lacher()})}};
 const debutDe=m=>J.map(j=>m.avant.find(x=>x[0]===j.id)?.[1]??j.s);
-const texteBloque=()=>annonce('','Tu as déjà tenté ta chance.');
 const fermer=()=>{ecoute=chrono=null;$('buzz').classList.remove('bas');$('anneau').style.setProperty('--t',1);touches(false);J.forEach(j=>{j.on=false});scores()};
 function reagir(ok,titre,mot){humeur=ok?'joie':'aie';regard=ok?.35:.7;annonce(titre,mot);(ok?SONS.bien:SONS.rate)();if(ok)lacher(0,2.5,70,5);dit(mot);apres(Math.max(1900,TEXTES.duree(mot)),()=>{humeur=''})}
 const indice=id=>{const i=rang(id);return i<0?1:i}, meche=()=>{plan('bombe');if(!tictac){tictac=true;battre()}};

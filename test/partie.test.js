@@ -90,6 +90,26 @@ test('vol : le voleur est annoncé, et un choix non fait est signalé', async ()
   assert.deepEqual(vols.map(v => v.de), premiers);
   assert.ok(vols.length && vols.every(v => v.hasardee));
 });
+test('au retour d\'une coupure, la scène en cours est renvoyée, sauf une question commencée sans lui', async () => {
+  let vus = 0;
+  await simuler({ joue: (j, m, b) => ({ v: b, rt: 800 }), surScene: (m, js, p) => {
+    if (m.k === 'qcm' || m.k === 'question') { vus++; assert.equal(p.reprise(1).a, m.a); assert.equal(p.reprise(99), null); }
+    if (m.k === 'tour') { vus++; assert.equal(p.reprise(m.id).n, m.n); }
+    if (m.k === 'boum') assert.equal(p.reprise(1), null);
+  } });
+  assert.ok(vus > 10);
+});
+test('arrivé en cours de question, le nouveau n\'a pas de buzzer', async () => {
+  let entre = false;
+  const s = await simuler({ nb: 2, joue: (j, m, b) => m.k === 'question' ? { rt: 1000 * j.id } : { v: m.k === 'buzz' ? (b + 1) % 4 : b, rt: 300 },
+    surScene: (m, js) => { if (m.k === 'buzz' && !entre) { entre = true; js.push({ id: 3, nom: 'J3', score: 0, present: true }); } } });
+  const [, q2, q3] = s.de('question');
+  assert.deepEqual(q2.tard, [3]); assert.ok(q2.hors.includes(3)); assert.deepEqual(q3.tard, []);
+});
+test('égalité au podium : aucun vainqueur annoncé', async () => {
+  const s = await simuler({ joue: () => null });
+  assert.equal(s.de('podium')[0].mots.length, 1);
+});
 test('le vol rapporte au plus ce que possède la victime', async () => {
   const s = await simuler({ joue: (j, m, b) => ({ v: m.k === 'voleur' ? 0 : b, rt: 300 * j.id }) });
   for (const v of s.de('vol')) assert.ok(v.butin >= 0 && v.butin <= 200 && v.de !== v.vers);

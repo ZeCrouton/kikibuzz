@@ -15,7 +15,7 @@ let T=0, taches=[], saisie=null, chrono=null; const apres=(ms,fn)=>{const o={t:T
 let parle=0, humeur='', regard=.5, secousse=0, energie=0, porteur=-1;
 const G=$('scene').getContext('webgl',{alpha:false,antialias:true,premultipliedAlpha:true}), FX=$('fx').getContext('2d');
 const prog=(v,f)=>{const p=G.createProgram();for(const[t,c]of[[G.VERTEX_SHADER,v],[G.FRAGMENT_SHADER,f]]){const o=G.createShader(t);G.shaderSource(o,c);G.compileShader(o);if(!G.getShaderParameter(o,G.COMPILE_STATUS))throw Error(G.getShaderInfoLog(o));G.attachShader(p,o)}G.linkProgram(p);const u={};for(let i=0;i<G.getProgramParameter(p,G.ACTIVE_UNIFORMS);i++){const n=G.getActiveUniform(p,i).name;u[n]=G.getUniformLocation(p,n)}return{p,u,a:G.getAttribLocation(p,'aP')}};
-const FOND=prog('attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}',`precision highp float;uniform vec2 uR;uniform float uT,uE;uniform vec3 uA,uB;
+const creeFond=()=>prog('attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}',`precision highp float;uniform vec2 uR;uniform float uT,uE;uniform vec3 uA,uB;
 float h(float n){return fract(sin(n*91.7)*43758.5);}
 void main(){vec2 p=(gl_FragCoord.xy-.5*uR)/min(uR.x,uR.y);p.y-=.06;float m=pow(pow(abs(p.x)*.92,5.)+pow(abs(p.y),5.),.2),an=atan(p.y,p.x);
  vec3 c=mix(uB*.62,vec3(.035,.02,.13),smoothstep(.05,1.05,length(p)));c+=mix(uA,vec3(1.),.25)*.55*exp(-dot(p,p)*5.5)*(1.+uE*.5);
@@ -24,7 +24,7 @@ void main(){vec2 p=(gl_FragCoord.xy-.5*uR)/min(uR.x,uR.y);p.y-=.06;float m=pow(p
  for(float j=0.;j<6.;j++){float a=(j-2.5)*.36+sin(uT*(.7+uE)+j*1.9)*.3;vec2 q=p-vec2((j-2.5)*.24,.78);float s=q.x*cos(a)+q.y*sin(a),l=-q.x*sin(a)*-1.-q.y*cos(a);l=max(l,0.);c+=(mod(j,2.)<1.?vec3(1.,.96,.88):uA)*smoothstep(.02+l*.11,0.,abs(s))*step(.001,l)*.2*(1.+uE)*exp(-l*.9);}
  c*=1.-.35*smoothstep(.45,1.1,length(p));gl_FragColor=vec4(pow(c,vec3(.92)),1.);}`);
 // Le présentateur est ton image, posée sur un maillage fin que l'on déforme (repères en pixels de l'image)
-const PERSO=prog(`attribute vec2 aP;varying vec2 vT;uniform vec2 uR,uC,uD;uniform float uZ,uJ,uS,uBr,uBt,uYa,uPi,uTe,uMe,uBg,uMg,uBd,uRe,uCo,uSq;
+const creePerso=()=>prog(`attribute vec2 aP;varying vec2 vT;uniform vec2 uR,uC,uD;uniform float uZ,uJ,uS,uBr,uBt,uYa,uPi,uTe,uMe,uBg,uMg,uBd,uRe,uCo,uSq;
 vec2 tour(vec2 p,vec2 c,float a){p-=c;return c+vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}
 void main(){vT=aP/vec2(1024.,1536.);vec2 p=aP,e=vec2(.952,.307),n=vec2(-.307,.952),q=aP-vec2(521.,247.);float s=dot(q,e),v=dot(q,n),k=clamp(1.-s*s/1764.,0.,1.);
  float hb=10.4*sqrt(k),hl=24.*pow(k,.55)+1.,la=exp(-s*s/1444.*1.3/(1.+max(v-24.,0.)*.02));p+=n*uJ*smoothstep(hb,hl,v)*la*(1.-smoothstep(80.,135.,v));
@@ -40,12 +40,16 @@ vec4 paup(vec4 c,vec2 p,vec2 o,vec2 r,float ti,vec3 pe){vec2 d=p-o;d=vec2(d.x+d.
 void main(){vec2 p=vT*vec2(1024.,1536.),t=p;vec2 a=(p-vec2(495.5,173.5))/vec2(13.,10.5),b=(p-vec2(565.,191.5))/vec2(11.,10.);t-=uG*(exp(-dot(a,a)*1.1)+.85*exp(-dot(b,b)*1.1));
  vec4 c=texture2D(uI,t/vec2(1024.,1536.));if(c.a<.004)discard;if(uCl>.02){c=paup(c,p,vec2(499.,173.5),vec2(21.5,14.),.09,PEAU1);c=paup(c,p,vec2(569.,191.5),vec2(14.2,13.4),.12,PEAU2);}
  float x=5.5/1024.,y=4./1536.,g=max(0.,c.a-texture2D(uI,vT+vec2(-x,-y)).a),d=max(0.,c.a-texture2D(uI,vT+vec2(x,-y)).a);c.rgb+=(uA*g*.75+uB*d*.95)*(.7+uE*.6);c.rgb*=1.+.1*uE;gl_FragColor=vec4(min(c.rgb,vec3(c.a)),c.a);}`.replace('PEAU1','vec3(.96,.63,.42)').replace('PEAU2','vec3(.95,.61,.40)'));
-const quad=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,quad);G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);
 const pas=l=>{const o=[l[0][0]];for(const[a,b,n]of l)for(let i=1;i<=n;i++)o.push(a+(b-a)*i/n);return o},gx=pas([[0,460,40],[460,605,58],[605,1024,38]]),gy=pas([[0,110,12],[110,345,94],[345,760,42],[760,1536,24]]),pts=[],ind=[];
 gy.forEach((y,j)=>gx.forEach((x,i)=>{pts.push(x,y);if(i&&j){const q=j*gx.length+i;ind.push(q,q-1,q-gx.length,q-1,q-gx.length-1,q-gx.length)}}));
-const vb=G.createBuffer(),ib=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,vb);G.bufferData(G.ARRAY_BUFFER,new Float32Array(pts),G.STATIC_DRAW);G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,ib);G.bufferData(G.ELEMENT_ARRAY_BUFFER,new Uint16Array(ind),G.STATIC_DRAW);
-const tex=G.createTexture(),img=new Image();let pret=false;img.onload=()=>{G.bindTexture(G.TEXTURE_2D,tex);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,img);for(const[a,b]of[[G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE],[G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE],[G.TEXTURE_MIN_FILTER,G.LINEAR],[G.TEXTURE_MAG_FILTER,G.LINEAR]])G.texParameteri(G.TEXTURE_2D,a,b);pret=true};img.src='presentateur.webp';
-G.enable(G.BLEND);G.blendFunc(G.ONE,G.ONE_MINUS_SRC_ALPHA);
+// Tout ce qui vit dans la carte graphique : refait si le téléphone l'efface (application en arrière-plan)
+let FOND,PERSO,quad,vb,ib,pret=false;const img=new Image();
+function decor(){FOND=creeFond();PERSO=creePerso();quad=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,quad);G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);vb=G.createBuffer();ib=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,vb);G.bufferData(G.ARRAY_BUFFER,new Float32Array(pts),G.STATIC_DRAW);G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,ib);G.bufferData(G.ELEMENT_ARRAY_BUFFER,new Uint16Array(ind),G.STATIC_DRAW);
+G.blendFunc(G.ONE,G.ONE_MINUS_SRC_ALPHA);if(img.naturalWidth)portrait()}
+function portrait(){const tex=G.createTexture();G.bindTexture(G.TEXTURE_2D,tex);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,img);for(const[a,b]of[[G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE],[G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE],[G.TEXTURE_MIN_FILTER,G.LINEAR],[G.TEXTURE_MAG_FILTER,G.LINEAR]])G.texParameteri(G.TEXTURE_2D,a,b);pret=true}
+decor();img.onload=()=>{if(!G.isContextLost())portrait()};img.src='presentateur.webp';
+$('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pret=false;$('scene').style.visibility='hidden'});
+$('scene').addEventListener('webglcontextrestored',()=>{decor();taille();$('scene').style.visibility=''});
 // Cadrages : centre et hauteur visible, en pixels de l'image
 const PLANS={titre:[505,268,560],hote:[528,236,486],large:[492,335,730],bombe:[600,262,540],podium:[492,330,720],serre:[534,212,392]};
 const vise=[...PLANS.titre],vue=[...vise];const plan=(n,sec)=>{$('sortir').classList.toggle('basse',n==='bombe'); // laisse la place à la bombe
@@ -67,7 +71,7 @@ function taille(){W=$('plateau').clientWidth;Hh=$('plateau').clientHeight;D=Math
 const ro=new ResizeObserver(taille);ro.observe($('plateau'));taille();
 // Pose courante, qui glisse vers la pose voulue
 const po={j:-12,s:0,br:0,bt:0,ya:0,pi:0,te:0,me:0,bg:0,mg:0,bd:0,gx:0,gy:0,y:0};let avant=performance.now(),clin=2,tePrec=0,geste=0,gt=0;
-function image(now){
+function image(now){requestAnimationFrame(image); // en premier : une erreur dans une scène ne fige pas le jeu
   const dt=Math.min(.05,(now-avant)/1000), t=now/1000; T+=Math.min(250,now-avant); avant=now; if(taches.length){const f=taches.filter(o=>o.t<=T).sort((a,b)=>a.t-b.t);if(f.length){taches=taches.filter(o=>o.t>T);f.forEach(o=>o.fn())}}
   if(saisie){const n=Math.min(saisie.txt.length,1+Math.floor((T-saisie.d)/saisie.ms));if(n!==saisie.n){saisie.n=n;$('question').textContent=saisie.txt.slice(0,n)}}
   const v=calme?0:1,cause=T<parle,joie=humeur=='joie',aie=humeur=='aie',k=1-Math.exp(-dt*9),kl=1-Math.exp(-dt*4.5),va=(n,x,q=k)=>{po[n]+=(x-po[n])*q},s=Math.sin;
@@ -84,7 +88,7 @@ function image(now){
   if(pret){G.enable(G.BLEND);G.useProgram(PERSO.p);u=PERSO.u;G.bindBuffer(G.ARRAY_BUFFER,vb);G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,ib);G.enableVertexAttribArray(PERSO.a);G.vertexAttribPointer(PERSO.a,2,G.FLOAT,false,0,0);const z=Hh/vue[2]*Math.min(1.12,Math.max(1,(W/Hh)/1.0));
    G.uniform2f(u.uR,W,Hh);G.uniform2f(u.uC,vue[0]+v*(5*s(t*.4)+(Math.random()-.5)*secousse*60),vue[1]+v*(Math.random()-.5)*secousse*60);G.uniform1f(u.uZ,z*(1+.018*s(t*.33)*v));G.uniform2f(u.uD,0,-16*saut-(cause?v*2.5*Math.abs(s(t*4.6)):0));
    const m={uJ:po.j,uS:po.s,uBr:po.br,uBt:po.bt,uYa:po.ya,uPi:po.pi,uTe:po.te,uMe:po.me,uBg:po.bg,uMg:po.mg,uBd:po.bd,uRe:v*.007*s(t*1.7),uCo:v*(joie?.012*s(t*8*.5):.007*s(t*.8)),uSq:1+(joie?.012*(saut-.5):0),uCl:cl,uE:energie};for(const n in m)G.uniform1f(u[n],m[n]);G.uniform2f(u.uG,po.gx,po.gy);G.uniform3fv(u.uA,teinte[0]);G.uniform3fv(u.uB,teinte[1]);G.drawElements(G.TRIANGLES,ind.length,G.UNSIGNED_SHORT,0)}
-  if(enLigne)defiler();effets(dt,t);if(chrono)$('anneau').style.setProperty('--t',Math.max(0,1-(T-chrono.d)/chrono.ms));requestAnimationFrame(image)}
+  if(enLigne)defiler();effets(dt,t);if(chrono)$('anneau').style.setProperty('--t',Math.max(0,1-(T-chrono.d)/chrono.ms))}
 requestAnimationFrame(image);
 
 /* ---------- Son ---------- */
@@ -111,7 +115,10 @@ function dire(txt,depuis=0){chut();const d=duree(txt)-depuis;if(d<=0)return;parl
 // Ouverture de la bouche d'après le volume réel de la voix
 const ouverture=()=>{micro.getByteTimeDomainData(onde);let e=0;for(const x of onde)e+=(x-128)**2;return Math.min(1,Math.max(0,Math.sqrt(e/1024)/128*5.2-.06))};
 // Télécharge les lots en arrière-plan, les annonces d'abord
-async function telecharge(){for(const n of new Set(Object.values(VOIX).map(v=>v[0])))if(son()=='tout')await fichier(n)}
+async function telecharge(){const sw=navigator.serviceWorker;
+ // Première visite : sw.js télécharge déjà tout ; on l'attend, une minute au plus, au lieu de tout prendre deux fois
+ if(sw&&isSecureContext&&!sw.controller)await new Promise(r=>{sw.addEventListener('controllerchange',r,{once:true});setTimeout(r,60000)});
+ for(const n of new Set(Object.values(VOIX).map(v=>v[0])))if(son()=='tout')await fichier(n)}
 
 /* ---------- Outils du déroulé ---------- */
 let partie=0; class Stop extends Error{}
@@ -136,7 +143,8 @@ const annonce=(t,petit='')=>{const a=$('annonce');a.textContent=t;if(petit){cons
 const flash=()=>{if(calme)return;const e=$('eclair');e.classList.remove('va');void e.offsetWidth;e.classList.add('va')};
 function scores(){$('joueurs').classList.toggle('deux',J.length>4);$('joueurs').style.setProperty('--n',Math.min(4,J.length));$('sortir').classList.toggle('deux',J.length>4);$('joueurs').innerHTML=J.map(j=>`<li style="--k:${j.k}" class="${j.porte?'porteur':j.on?'actif':''}${j.suit?' prochain':''}${j.absent?' absent':''}${j.cause?' cause':''}${j.sourd?' sourd':''}"><span>${j.n}</span><b>${j.s}</b>${j.gain?`<i>${j.gain>0?'+':'−'}${Math.abs(j.gain)}</i>`:''}</li>`).join('');J.forEach(j=>j.gain=0)}
 const gagne=(i,n)=>{const j=J[i],s=Math.max(0,j.s+n);j.gain=s-j.s;j.s=s;if(n>0)j.saut=1.6};
-const montreRep=r=>{$('reponses').classList.toggle('cache',!r);document.querySelectorAll('#reponses span').forEach((e,i)=>{e.textContent=r?r[i]:'';e.parentNode.classList.toggle('vide',!!r&&!r[i])});document.querySelectorAll('[data-i]').forEach(b=>b.classList.remove('bas','non','oui','choisi'))};
+const montreRep=r=>{$('reponses').classList.toggle('cache',!r);document.querySelectorAll('#reponses span').forEach((e,i)=>{e.textContent=r?r[i]:'';e.parentNode.classList.toggle('vide',!!r&&!r[i]);
+ e.style.fontSize='';if(e.scrollWidth>e.clientWidth)e.style.fontSize=Math.floor(155*e.clientWidth/e.scrollWidth)/10+'px';if(e.offsetHeight>e.parentNode.clientHeight)e.style.fontSize='12px'});document.querySelectorAll('[data-i]').forEach(b=>b.classList.remove('bas','non','oui','choisi'))};
 const marque=v=>document.querySelectorAll(`[data-i="${v}"]`).forEach(b=>b.classList.add(b.classList.contains('touche')?'bas':'choisi'));
 const revele=b=>document.querySelectorAll('#reponses div').forEach((x,i)=>{x.classList.remove('oui','non');x.classList.add(i==b?'oui':'non')});
 const texte=t=>{saisie=null;$('question').classList.toggle('long',t.length>85);$('question').classList.toggle('moyen',t.length>26);$('question').textContent=t};
@@ -155,7 +163,7 @@ function nouvelleBombe(k,n){net();plan('hote',true);compteBombe(k,n);porteur=-1;
  e.hidden=false;ambiance('bombe');SONS.nouvelle();flash();secousse=calme?0:.3;apres(1000,()=>{if(!e.hidden)secousse=calme?0:.6});navigator.vibrate?.([120,200,120,200,300])}
 const sansBombe=()=>{$('tele').classList.remove('bombe','amoi');J.forEach(j=>{j.porte=j.suit=false})};
 // Écran des scores, entre deux manches et à la fin. avant : les scores au début de la manche, dans l'ordre de J
-const ordreDe=l=>J.map((_,i)=>i).sort((a,b)=>l[b]-l[a]||a-b), rangDe=(l,i)=>l.filter(x=>x>l[i]).length+1;
+const ordreDe=l=>l.map((_,i)=>i).sort((a,b)=>l[b]-l[a]||a-b), rangDe=(l,i)=>l.filter(x=>x>l[i]).length+1;
 function ecranScores(titre,avant,suite){sansBombe();$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=true;$('bilan').hidden=false;$('titreBilan').textContent=titre;$('suiteBilan').textContent=suite;
  const apresL=J.map(j=>j.s),maxi=Math.max(1,...apresL,...avant),h=J.length>5?40:54;$('classement').style.setProperty('--h',h+'px');$('classement').style.minHeight=J.length*h+'px';
  const lignes=J.map((j,i)=>{const li=document.createElement('li');li.style.setProperty('--k',j.k);li.classList.toggle('moi',i===0);for(const c of['rang','nom','gain','total']){const e=document.createElement('span');e.className=c;li.append(e)}li.children[1].textContent=j.n;return li});
@@ -236,11 +244,11 @@ async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la re
    else{touches(true);const a=await attend('rep',Math.max(50,fin-T),false);verif(p);v=a.v;touches(false)}
    if(T>=fin||v==null)break;marque(v);if(v===b){SONS.juste();$('tour').textContent=i?'Bonne réponse !':'BIEN JOUÉ !';await pause(p,650);o++;await passer()}else{SONS.rate();$('tour').textContent=i?'Raté, encore une question':'RATÉ ! ENCORE À TOI';await pause(p,1100)}}
   vit=false;chut();const i=ordre[o%4];touches(false);porteur=-1;net();SONS.boum();flash();secousse=calme?0:.7;lacher(0,2.3,90,7);humeur='aie';J[i].suie=J[i].triste=true;gagne(i,-300);scores();const m=mot('boum');annonce('Boum !',m);navigator.vibrate?.(200);await Promise.all([pause(p,900),prete(p,m)]);plan(i);dire(m);texte((i?`${J[i].n} a gardé la bombe trop longtemps.`:'Tu as gardé la bombe trop longtemps.')+resteBombes(n-k-1));await pause(p,2400);o++}}
-async function lePodium(p,cle,avant){net();const c=[...J].sort((a,b)=>b.s-a.s),rang=J.filter(j=>j.s>J[0].s).length+1,moi=rang===1;ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
+async function lePodium(p,cle,avant){net();const c=[...J].sort((a,b)=>b.s-a.s),rang=J.filter(j=>j.s>J[0].s).length+1,moi=rang===1,egal=c[1].s===c[0].s;ambiance('or');plan('podium',true);humeur='joie';regard=.6;SONS.manche();lacher();
  const rec=cle?lire('record-'+cle,0):0,neuf=cle&&J[0].s>rec;if(neuf)ecrire('record-'+cle,J[0].s);
- ecranScores('Classement final',avant,neuf?`Nouveau record : ${J[0].s} points !`:'');annonce(moi?'Tu as gagné !':`${c[0].n} gagne !`);const m=moi?'Victoire ! Tu les as tous battus !':`Victoire de ${c[0].n} ! On se retrouve pour la revanche ?`;await prete(p,m);dire(m);
+ ecranScores('Classement final',avant,neuf?`Nouveau record : ${J[0].s} points !`:'');annonce(egal?'Égalité !':moi?'Tu as gagné !':`${c[0].n} gagne !`);const m=egal?TEXTES.REVANCHE:moi?'Victoire ! Tu les as tous battus !':`Victoire de ${c[0].n} ! On se retrouve pour la revanche ?`;await prete(p,m);dire(m);
  for(let k=0;k<4;k++){c[0].saut=2;c[1].saut=k%2?1:0;await pause(p,1900);if(k==1)lacher()}
- accueil(moi?`Victoire avec ${J[0].s} points ! On remet ça ?`:`Tu finis ${rang}e avec ${J[0].s} points. La revanche ?`)}
+ accueil(moi&&egal?`Égalité en tête avec ${J[0].s} points ! On se départage ?`:moi?`Victoire avec ${J[0].s} points ! On remet ça ?`:`Tu finis ${rang}e avec ${J[0].s} points. La revanche ?`)}
 
 /* ---------- Accueil ---------- */
 function range(){porteur=-1;cf.length=0;ambiance('base');J.forEach(j=>j.saut=0)}

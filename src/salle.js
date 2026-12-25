@@ -62,6 +62,7 @@ export class Salle extends DurableObject {
     const nom = String(m.nom || '').replace(/[<>&"'`]/g, '').trim().slice(0, 10);
     if (!jeton || !nom) { this.refuser(ws, 'Il faut un prénom.'); return null; }
     let j = this.joueurs.get(jeton);
+    const revient = !!j;
     if (j) {
       const ancien = j.ws;
       j.ws = ws;
@@ -78,6 +79,8 @@ export class Salle extends DurableObject {
     this.activite = Date.now();
     this.veille ??= setInterval(() => this.surveiller(), 5000);
     this.diffuserEtat();
+    const scene = revient && this.partie?.reprise(j.id);
+    if (scene) this.envoyer(ws, scene);
     this.partie?.presenceChangee();
     return j;
   }

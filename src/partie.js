@@ -58,8 +58,16 @@ export class Partie {
 
   scene(k, donnees = {}, avance = ENCHAINER) {
     const a = this.horloge.maintenant() + avance;
-    this.diffuser({ t: 'scene', k, a, scores: this.joueurs().map(j => [j.id, j.score]), ...donnees });
+    this.derniere = { t: 'scene', k, a, scores: this.joueurs().map(j => [j.id, j.score]), ...donnees };
+    this.diffuser(this.derniere);
     return a;
+  }
+
+  // La scène en cours, pour un joueur qui revient d'une coupure ; null si elle ne le concerne pas
+  reprise(id) {
+    const s = this.derniere;
+    if (!s || !['qcm', 'question', 'buzz', 'voleur', 'passage', 'tour', 'scores', 'podium'].includes(s.k)) return null;
+    return ['qcm', 'question'].includes(s.k) && !this.inscrits.has(id) ? null : s;
   }
 
   // Attend une échéance (renvoie 'temps'), ou que complet() soit vrai (renvoie 'complet'). recu(joueur, message) traite les messages.
@@ -115,7 +123,8 @@ export class Partie {
       this.scene('scores', { nom, suivante: manches[k + 1][0], avant, mot: this.mot('scores') }, 400);
       await this.pause(400 + 6500);
     }
-    this.scene('podium', { avant, mots: [VAINQUEUR, REVANCHE] }, 500);
+    const s = this.joueurs().map(j => j.score), egalite = s.filter(x => x === Math.max(...s)).length > 1;
+    this.scene('podium', { avant, mots: egalite ? [REVANCHE] : [VAINQUEUR, REVANCHE] }, 500);
     await this.pause(11000);
   }
 
@@ -129,7 +138,7 @@ export class Partie {
   async tousRepondent() {
     await this.assezDeMonde();
     const { c, q, r, b } = this.pioche('qcm'), n = ++this.numero, lu = duree(q), rep = new Map();
-    const inscrits = new Set(this.presents().map(j => j.id));
+    const inscrits = this.inscrits = new Set(this.presents().map(j => j.id));
     const ouverture = this.scene('qcm', { n, c, q, r, lu, duree: TOUS_REPONDENT }, PRESENTER) + lu + 150;
     await this.attendre(ouverture + TOUS_REPONDENT + MARGE, (j, m) => {
       if (m.t !== 'rep' || m.n !== n || !inscrits.has(j.id) || rep.has(j.id) || ![0, 1, 2, 3].includes(m.v)) return;
@@ -194,12 +203,13 @@ export class Partie {
     for (let k = 0; k < this.longueur; k++) {
       await this.assezDeMonde();
       const { c, q, r, b } = this.pioche('buzz'), ms = duree(q) / q.length, total = q.length * ms + FIN_LECTURE;
-      const inscrits = new Set(this.presents().map(j => j.id)), hors = new Set(), fautes = [];
+      const inscrits = this.inscrits = new Set(this.presents().map(j => j.id)), hors = new Set(), fautes = [];
       const peut = id => inscrits.has(id) && !hors.has(id) && this.joueur(id)?.present;
       let e = 0, trouve = false;
       while (!trouve && [...inscrits].some(peut)) {
         const n = ++this.numero, buzz = [];
-        const a = this.scene('question', { n, c, q, ms, e, hors: [...hors] }, e ? 700 : PRESENTER);
+        const tard = this.joueurs().map(j => j.id).filter(id => !inscrits.has(id)); // arrivés en cours de question : pas de buzzer
+        const a = this.scene('question', { n, c, q, ms, e, hors: [...hors, ...tard], tard }, e ? 700 : PRESENTER);
         await this.attendre(a + total - e + MARGE, (j, m) => {
           if (m.t !== 'buzz' || m.n !== n || !peut(j.id) || buzz.some(x => x.id === j.id)) return;
           buzz.push({ id: j.id, rt: this.temps(m.rt, a, total - e), arrivee: buzz.length + 1 });

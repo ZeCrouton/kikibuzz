@@ -243,6 +243,39 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 #joueurs li.cause,#presents li.cause{box-shadow:0 0 0 3px #4dff96}
 #joueurs li.sourd span,#presents li.sourd{text-decoration:line-through}
 #reseau{position:absolute;inset:50% 24px auto;background:var(--or);color:var(--encre);border-radius:12px;padding:12px;text-align:center;z-index:9;font-weight:900}
+/* Petits téléphones : le décor cède de la place, les touches restent toujours visibles */
+@media (max-height:620px){
+#plateau{min-height:120px}
+#question{height:70px;font-size:17px}
+#question.long{font-size:15px;line-height:1.15}
+.bombe #joueurs.deux~#compte{left:104px}
+#bilan{min-height:0}
+}
+@media (max-height:540px){
+#ecran{padding:8px 14px 10px}
+#reponses div,#reponses svg{height:44px}
+#pupitre{padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+.touche{height:50px}
+#anneau{width:116px}
+#buzz{font-size:24px}
+.bombe.amoi #question{font-size:19px}
+}
+/* Couché : le décor à gauche, le jeu à droite */
+@media (orientation:landscape) and (max-height:480px) and (min-width:500px){
+#tele{max-width:none;display:grid;grid-template:auto 1fr/1fr 1fr}
+#plateau{grid-area:1/1/3/2;min-height:0}
+#ecran{grid-area:1/2}
+#pupitre{grid-area:2/2}
+#question{height:60px;font-size:16px}
+#question.long{font-size:13px}
+.bombe #joueurs.deux~#compte{left:8px}
+#titre,.panneau,#bilan{grid-area:1/2/3/3;overflow-y:auto;min-height:0;max-height:100vh}
+h1{font-size:40px}
+#reponses div,#reponses svg{height:42px}
+.touche{height:44px}
+.bombe #tour,.bombe.amoi #tour{height:32px;font-size:18px}
+.bombe #question,.bombe.amoi #question,.bombe.amoi #question.moyen{height:42px;font-size:17px}
+}
 </style>
 <section id="entrer" class="panneau" hidden>
   <h2>Jouer à plusieurs</h2>
