@@ -144,12 +144,12 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #classement li{position:absolute;left:0;right:0;top:0;height:calc(var(--h) - 7px);transform:translateY(calc(var(--r)*var(--h)));transition:transform .7s cubic-bezier(.3,1.3,.5,1);border-radius:12px;background:#0b0629;overflow:hidden;display:grid;grid-template-columns:34px 1fr auto auto;align-items:center;gap:8px;padding:0 12px 0 8px;font-weight:900;font-size:17px}
 #classement li::before{content:'';position:absolute;inset:0;width:var(--l);background:var(--k);opacity:.42;transition:width .9s ease-out}
 #classement li>*{position:relative}
-#classement .rang{width:28px;height:28px;border-radius:50%;background:var(--k);color:var(--encre);display:grid;place-items:center;font-size:15px}
+#classement .rang{width:28px;height:28px;border-radius:50%;background:#ffffff2e;color:#fff;display:grid;place-items:center;font-size:15px}
 #classement .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #classement .gain{font-size:14px;color:#8dffb8}
 #classement .gain.perdu{color:#ff9aa8}
 #classement li.moi{outline:3px solid #fff;outline-offset:-3px}
-#classement li.premier .rang{background:var(--or);box-shadow:0 0 0 3px #fff}
+#classement li.premier .rang{background:var(--or);color:var(--encre);box-shadow:0 0 0 3px #fff}
 </style>
 <section id="nouvelleBombe" role="status" hidden><p id="titreBombe"></p><svg id="dessinBombe" viewBox="0 0 120 120" aria-hidden="true"><path d="M74 34c4-14 14-18 26-14" fill="none" stroke="#e9c58a" stroke-width="6" stroke-linecap="round"/><g class="etincelle"><path d="M102 4l4 10 11 1-9 7 4 11-10-6-9 7 3-11-10-6 11-2z" fill="#ffd23e"/></g><path d="M61 30l20 7-5 14-20-7z" fill="#4a4266"/><circle cx="54" cy="74" r="40" fill="#0b0629"/><circle cx="54" cy="74" r="40" fill="none" stroke="#fff" stroke-width="4"/><path d="M28 64c3-10 10-16 19-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg><p id="numeroBombe"></p><div id="rangBombes" aria-hidden="true"></div></section>
 <section id="bilan" hidden><h2 id="titreBilan"></h2><ol id="classement"></ol><p id="suiteBilan" role="status"></p></section>
@@ -175,18 +175,21 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 #sortir.basse{top:auto;bottom:10px;right:auto;left:8px}
 #sortir.sur{background:var(--rouge);border-color:#fff}
 #record{color:var(--or)}
+#plusieurs{margin-top:8px}
 </style>
 <section id="titre">
   <h1>Kikibuzz !</h1>
   <p id="soustitre">Jean-Mi t'attend sur le plateau. Trois adversaires aussi.</p>
   <button id="go">Jouer seul</button>
+  <div class="reglages">
+    <label>Partie <select id="debut"><option value="5">Courte</option><option value="8">Normale</option><option value="m0">Rapidité seule</option><option value="m1">Buzzer seul</option><option value="m2">Vol seul</option><option value="m3">Bombe seule</option></select></label>
+    <label>Adversaires <select id="niveau"><option value="0">Faciles</option><option value="1" selected>Normaux</option><option value="2">Costauds</option></select></label>
+    <p id="record" style="grid-column:1/-1;text-align:center;font-weight:700"></p>
+  </div>
   <button id="plusieurs" class="gros" hidden>Jouer à plusieurs</button>
   <div class="reglages">
     <label>Ton prénom <input id="prenom" maxlength="10" autocomplete="given-name" enterkeyhint="done" placeholder="Toi"></label>
-    <label>Partie <select id="debut"><option value="5">Courte</option><option value="8">Normale</option><option value="m0">Rapidité seule</option><option value="m1">Buzzer seul</option><option value="m2">Vol seul</option><option value="m3">Bombe seule</option></select></label>
-    <label>Adversaires <select id="niveau"><option value="0">Faciles</option><option value="1" selected>Normaux</option><option value="2">Costauds</option></select></label>
-    <label>Son <select id="son"><option value="tout">Voix et bruitages</option><option value="bruit">Bruitages</option><option value="non">Coupé</option></select></label>
-    <p id="record" style="grid-column:1/-1;text-align:center;font-weight:700"></p>
+    <label>Son <select id="son"><option value="tout">Tout</option><option value="bruit">Bruitages</option><option value="non">Coupé</option></select></label>
   </div>
 </section>
 

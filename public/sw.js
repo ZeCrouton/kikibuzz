@@ -7,7 +7,7 @@ const FICHIERS = {
  "icones/icone-180.png": "68efaf79f0",
  "icones/icone-192.png": "c21970675c",
  "icones/icone-512.png": "5f2d10c4e6",
- "./": "dac84b388f",
+ "./": "8f0de3d1ee",
  "jeu.js": "2e66dee387",
  "manifest.webmanifest": "8c9efad596",
  "multi.js": "97fbc53a35",
