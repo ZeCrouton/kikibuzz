@@ -73,6 +73,7 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 .bombe.amoi #question.moyen{font-size:19px}
 .bombe.amoi #tour{background:var(--rouge);color:#fff;font-size:25px;animation:atoi .4s infinite alternate}
 @keyframes atoi{to{transform:scale(1.03);background:#ff5a1f}}
+.leger.bombe.amoi #tour{animation:none}
 .bombe.amoi #pupitre{background:linear-gradient(#ffb21f,#ff5a1f);border-top-color:var(--rouge)}
 .bombe #anneau{visibility:hidden}
 #consigne{display:none}
@@ -127,6 +128,10 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #buzz:disabled{filter:saturate(.4) brightness(.72)}
 #buzz.pret{animation:appel .5s infinite alternate}
 @keyframes appel{to{box-shadow:0 0 0 6px var(--encre),0 0 0 11px var(--rouge),inset 0 -9px 0 #a00032}}
+/* Téléphone peu puissant : touches et buzzer restent allumés au lieu de clignoter, le téléphone n'a plus à les redessiner sans arrêt */
+.leger .touche:not(:disabled){animation:none;box-shadow:inset 0 5px 0 #ffffff59,0 7px 0 var(--o),0 0 0 3px #fff}
+.leger .touche:not(:disabled):active{box-shadow:inset 0 5px 0 #ffffff40,0 1px 0 var(--o),0 3px 0 3px #0b062966}
+.leger #buzz.pret{animation:none;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--encre),inset 0 -9px 0 #a00032}
 #buzz.bas{transform:scale(.93);filter:brightness(1.15);box-shadow:0 0 0 9px var(--encre),inset 0 -2px 0 #a00032}
 </style>
 <section id="pupitre" aria-label="Pupitre">
@@ -312,6 +317,7 @@ h1{font-size:40px}
 <script src="textes.js"></script>
 <script src="tirage.js"></script>
 <script src="buzzers.js"></script>
+<script src="fluidite.js"></script>
 <script src="jeu.js"></script>
 <script src="vocal.js"></script>
 <script src="multi.js"></script>

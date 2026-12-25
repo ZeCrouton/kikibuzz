@@ -13,7 +13,11 @@ const SOLO=[{n:'Toi',k:'#ffd23e'},{n:'Zoé',k:'#2fe07a'},{n:'Tom',k:'#35b6ff'},{
 let enLigne=false; // vrai pendant une partie à plusieurs (voir multi.js)
 let T=0, taches=[], saisie=null, chrono=null; const apres=(ms,fn)=>{const o={t:T+ms,fn};taches.push(o);return o}, annule=o=>{taches=taches.filter(x=>x!==o)};
 let parle=0, humeur='', regard=.5, secousse=0, energie=0, porteur=-1;
-const G=$('scene').getContext('webgl',{alpha:false,antialias:true,premultipliedAlpha:true}), FX=$('fx').getContext('2d');
+// Palier de qualité : retenu d'une partie à l'autre, baissé tout seul si le téléphone peine (voir fluidite.js)
+let palier=(()=>{let v=null;try{v=JSON.parse(localStorage.getItem('kikibuzz-palier'))}catch{}return FLUIDITE.depart(v,Date.now(),navigator.deviceMemory)})(), Q=FLUIDITE.PALIERS[palier];
+const qualite=n=>{palier=n;Q=FLUIDITE.PALIERS[n];$('tele').classList.toggle('leger',Q.leger);taille()};
+const surveille=FLUIDITE.suivi(palier,{changer:qualite,confirmer:n=>ecrire('palier',{p:n,t:Date.now()})});
+const G=$('scene').getContext('webgl',{alpha:false,antialias:palier>0,premultipliedAlpha:true}), FX=$('fx').getContext('2d');
 const prog=(v,f)=>{const p=G.createProgram();for(const[t,c]of[[G.VERTEX_SHADER,v],[G.FRAGMENT_SHADER,f]]){const o=G.createShader(t);G.shaderSource(o,c);G.compileShader(o);if(!G.getShaderParameter(o,G.COMPILE_STATUS))throw Error(G.getShaderInfoLog(o));G.attachShader(p,o)}G.linkProgram(p);const u={};for(let i=0;i<G.getProgramParameter(p,G.ACTIVE_UNIFORMS);i++){const n=G.getActiveUniform(p,i).name;u[n]=G.getUniformLocation(p,n)}return{p,u,a:G.getAttribLocation(p,'aP')}};
 const creeFond=()=>prog('attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}',`precision highp float;uniform vec2 uR;uniform float uT,uE;uniform vec3 uA,uB;
 float h(float n){return fract(sin(n*91.7)*43758.5);}
@@ -23,6 +27,8 @@ void main(){vec2 p=(gl_FragCoord.xy-.5*uR)/min(uR.x,uR.y);p.y-=.06;float m=pow(p
  vec3 t=mod(i,2.)<1.?uA:uB,w=mix(t,vec3(1.),.55);float pr=smoothstep(.16,.6,m);c+=pr*(w*smoothstep(.075,.05,d)*(.25+.95*seg)+t*exp(-d*11.)*(.18+.5*seg));
  for(float j=0.;j<6.;j++){float a=(j-2.5)*.36+sin(uT*(.7+uE)+j*1.9)*.3;vec2 q=p-vec2((j-2.5)*.24,.78);float s=q.x*cos(a)+q.y*sin(a),l=-q.x*sin(a)*-1.-q.y*cos(a);l=max(l,0.);c+=(mod(j,2.)<1.?vec3(1.,.96,.88):uA)*smoothstep(.02+l*.11,0.,abs(s))*step(.001,l)*.2*(1.+uE)*exp(-l*.9);}
  c*=1.-.35*smoothstep(.45,1.1,length(p));gl_FragColor=vec4(pow(c,vec3(.92)),1.);}`);
+// Décor LED calculé en plus petit, puis agrandi derrière Jean-Mi : pour les téléphones peu puissants
+const creeCopie=()=>prog('attribute vec2 aP;varying vec2 v;void main(){v=aP*.5+.5;gl_Position=vec4(aP,0.,1.);}','precision mediump float;varying vec2 v;uniform sampler2D uI;void main(){gl_FragColor=texture2D(uI,v);}');
 // Le présentateur est ton image, posée sur un maillage fin que l'on déforme (repères en pixels de l'image)
 const creePerso=()=>prog(`attribute vec2 aP;varying vec2 vT;uniform vec2 uR,uC,uD;uniform float uZ,uJ,uS,uBr,uBt,uYa,uPi,uTe,uMe,uBg,uMg,uBd,uRe,uCo,uSq;
 vec2 tour(vec2 p,vec2 c,float a){p-=c;return c+vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}
@@ -41,12 +47,19 @@ void main(){vec2 p=vT*vec2(1024.,1536.),t=p;vec2 a=(p-vec2(495.5,173.5))/vec2(13
  vec4 c=texture2D(uI,t/vec2(1024.,1536.));if(c.a<.004)discard;if(uCl>.02){c=paup(c,p,vec2(499.,173.5),vec2(21.5,14.),.09,PEAU1);c=paup(c,p,vec2(569.,191.5),vec2(14.2,13.4),.12,PEAU2);}
  float x=5.5/1024.,y=4./1536.,g=max(0.,c.a-texture2D(uI,vT+vec2(-x,-y)).a),d=max(0.,c.a-texture2D(uI,vT+vec2(x,-y)).a);c.rgb+=(uA*g*.75+uB*d*.95)*(.7+uE*.6);c.rgb*=1.+.1*uE;gl_FragColor=vec4(min(c.rgb,vec3(c.a)),c.a);}`.replace('PEAU1','vec3(.96,.63,.42)').replace('PEAU2','vec3(.95,.61,.40)'));
 const pas=l=>{const o=[l[0][0]];for(const[a,b,n]of l)for(let i=1;i<=n;i++)o.push(a+(b-a)*i/n);return o},gx=pas([[0,460,40],[460,605,58],[605,1024,38]]),gy=pas([[0,110,12],[110,345,94],[345,760,42],[760,1536,24]]),pts=[],ind=[];
-gy.forEach((y,j)=>gx.forEach((x,i)=>{pts.push(x,y);if(i&&j){const q=j*gx.length+i;ind.push(q,q-1,q-gx.length,q-1,q-gx.length-1,q-gx.length)}}));
+gy.forEach((y,j)=>gx.forEach((x,i)=>{pts.push(x,y);if(i&&j){const q=j*gx.length+i;ind.push(q,q-1,q-gx.length,q-1,q-gx.length-1,q-gx.length)}}));const fin=ind.length;
+// À la suite, le maillage allégé : une ligne et une colonne sur deux
+for(let j=2;j<gy.length;j+=2)for(let i=2;i<gx.length;i+=2){const q=j*gx.length+i,h=2*gx.length;ind.push(q,q-2,q-h,q-2,q-h-2,q-h)}
 // Tout ce qui vit dans la carte graphique : refait si le téléphone l'efface (application en arrière-plan)
-let FOND,PERSO,quad,vb,ib,pret=false;const img=new Image();
-function decor(){FOND=creeFond();PERSO=creePerso();quad=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,quad);G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);vb=G.createBuffer();ib=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,vb);G.bufferData(G.ARRAY_BUFFER,new Float32Array(pts),G.STATIC_DRAW);G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,ib);G.bufferData(G.ELEMENT_ARRAY_BUFFER,new Uint16Array(ind),G.STATIC_DRAW);
+let FOND,PERSO,COPIE,petit,portraitTex,quad,vb,ib,pret=false;const img=new Image();
+function decor(){FOND=creeFond();PERSO=creePerso();COPIE=petit=null;quad=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,quad);G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),G.STATIC_DRAW);vb=G.createBuffer();ib=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,vb);G.bufferData(G.ARRAY_BUFFER,new Float32Array(pts),G.STATIC_DRAW);G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,ib);G.bufferData(G.ELEMENT_ARRAY_BUFFER,new Uint16Array(ind),G.STATIC_DRAW);
 G.blendFunc(G.ONE,G.ONE_MINUS_SRC_ALPHA);if(img.naturalWidth)portrait()}
-function portrait(){const tex=G.createTexture();G.bindTexture(G.TEXTURE_2D,tex);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,img);for(const[a,b]of[[G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE],[G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE],[G.TEXTURE_MIN_FILTER,G.LINEAR],[G.TEXTURE_MAG_FILTER,G.LINEAR]])G.texParameteri(G.TEXTURE_2D,a,b);pret=true}
+function portrait(){portraitTex=G.createTexture();G.bindTexture(G.TEXTURE_2D,portraitTex);G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,img);for(const[a,b]of[[G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE],[G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE],[G.TEXTURE_MIN_FILTER,G.LINEAR],[G.TEXTURE_MAG_FILTER,G.LINEAR]])G.texParameteri(G.TEXTURE_2D,a,b);pret=true}
+// Petite toile du décor, refaite quand sa taille change
+function toileFond(l,h){COPIE??=creeCopie();if(petit?.l===l&&petit.h===h)return;if(petit){G.deleteTexture(petit.tex);G.deleteFramebuffer(petit.fb)}
+ const tex=G.createTexture(),fb=G.createFramebuffer();petit={l,h,tex,fb,n:0};G.bindTexture(G.TEXTURE_2D,tex);G.texImage2D(G.TEXTURE_2D,0,G.RGBA,l,h,0,G.RGBA,G.UNSIGNED_BYTE,null);
+ for(const[a,b]of[[G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE],[G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE],[G.TEXTURE_MIN_FILTER,G.LINEAR],[G.TEXTURE_MAG_FILTER,G.LINEAR]])G.texParameteri(G.TEXTURE_2D,a,b);
+ G.bindFramebuffer(G.FRAMEBUFFER,fb);G.framebufferTexture2D(G.FRAMEBUFFER,G.COLOR_ATTACHMENT0,G.TEXTURE_2D,tex,0);G.bindFramebuffer(G.FRAMEBUFFER,null)}
 decor();img.onload=()=>{if(!G.isContextLost())portrait()};img.src='presentateur.webp';
 $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pret=false;$('scene').style.visibility='hidden'});
 $('scene').addEventListener('webglcontextrestored',()=>{decor();taille();$('scene').style.visibility=''});
@@ -57,9 +70,11 @@ const vise=[...PLANS.titre],vue=[...vise];const plan=(n,sec)=>{$('sortir').class
 const TEINTES={base:['#3d7bff','#ff2f9a'],rapide:['#19d3ff','#6a4dff'],buzz:['#ff3b6b','#ff9a1f'],vol:['#23e08a','#2f7bff'],bombe:['#ff7a1f','#ff1f3d'],or:['#ffcf3a','#ff5a1f']};const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);let cible=TEINTES.base.map(hex);const teinte=cible.map(c=>[...c]);const ambiance=n=>{cible=TEINTES[n].map(hex)};
 // Confettis et étincelles
 let W=1,Hh=1,D=1;const cf=[];const PAP=['#ffd23e','#35b6ff','#ff4f9a','#2fe07a','#ffffff','#a27bff'];
-const lacher=(x=0,y=0,n=130,f=0)=>{if(calme)return;for(let i=0;i<Math.min(n,170);i++){const g=i%2;cf.push(f?{x:g?-8:W+8,y:Hh*.92,vx:(g?1:-1)*(90+Math.random()*f*62),vy:-(230+Math.random()*f*66),r:Math.random()*6,c:PAP[i%6],s:5+Math.random()*6}:{x:Math.random()*W,y:-20-Math.random()*Hh*.9,vx:(Math.random()-.5)*40,vy:60+Math.random()*90,r:Math.random()*6,c:PAP[i%6],s:5+Math.random()*7})}};
+const lacher=(x=0,y=0,n=130,f=0)=>{if(calme)return;n=Math.min(n,170)*Q.papier;for(let i=0;i<n;i++){const g=i%2;cf.push(f?{x:g?-8:W+8,y:Hh*.92,vx:(g?1:-1)*(90+Math.random()*f*62),vy:-(230+Math.random()*f*66),r:Math.random()*6,c:PAP[i%6],s:5+Math.random()*6}:{x:Math.random()*W,y:-20-Math.random()*Hh*.9,vx:(Math.random()-.5)*40,vy:60+Math.random()*90,r:Math.random()*6,c:PAP[i%6],s:5+Math.random()*7})}};
 const etinc=[];const bo={x:.5,y:-.3,s:.5};
-function effets(dt,t){const c=FX;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,Hh);
+let fxVide=false;
+function effets(dt,t){const c=FX,vide=!cf.length&&!etinc.length&&porteur<0;if(vide&&fxVide)return; // rien à montrer : la toile est retirée de l'écran
+ if(vide!==fxVide){fxVide=vide;$('fx').style.visibility=vide?'hidden':''}c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,Hh);
  for(let i=cf.length;i--;){const p=cf[i];p.vy+=(p.vy<150?330:-60)*dt;p.vx*=1-1.1*dt;p.x+=(p.vx+Math.sin(t*4+p.r)*26)*dt;p.y+=p.vy*dt;if(p.y>Hh+20){cf.splice(i,1);continue}c.save();c.translate(p.x,p.y);c.rotate(p.r+t*2.4);c.scale(1,Math.cos(t*7+p.r*3));c.fillStyle=p.c;c.fillRect(-p.s/2,-p.s*.75,p.s,p.s*1.5);c.restore()}
  if(porteur>=0){const moi=porteur===0,k=1-Math.exp(-dt*8);bo.x+=((moi?.76:.83)-bo.x)*k;bo.y+=((moi?.6:.5)-bo.y)*k;bo.s+=((moi?1.15:.72)-bo.s)*k;const v=calme?0:1,R=Math.min(W,Hh)*.17*bo.s*(1+v*.07*Math.abs(Math.sin(t*7))),x=bo.x*W+v*Math.sin(t*41)*(moi?3:1),y=bo.y*Hh;
   if(moi){const g=c.createRadialGradient(W/2,Hh/2,Hh*.3,W/2,Hh/2,W*.75);g.addColorStop(0,'#ff002000');g.addColorStop(1,`rgba(255,0,40,${.32+v*.2*Math.sin(t*9)})`);c.fillStyle=g;c.fillRect(0,0,W,Hh)}
@@ -67,11 +82,12 @@ function effets(dt,t){const c=FX;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H
   g=c.createRadialGradient(x-R*.35,y-R*.42,R*.05,x,y,R);g.addColorStop(0,'#8f89b5');g.addColorStop(.28,'#37304f');g.addColorStop(1,'#0c0818');c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.strokeStyle='#ff9a3faa';c.lineWidth=R*.05;c.beginPath();c.arc(x,y,R*.95,.1,1.7);c.stroke();c.fillStyle='#fff';c.font=`900 ${R*(moi?.52:.42)}px Lexend,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(J[porteur].n,x,y+R*.06);
   if(v)for(let i=0;i<3;i++)etinc.push({x:fx,y:fy,vx:(Math.random()-.5)*190,vy:(Math.random()-.7)*190,v:1});c.fillStyle='#fff6c4';c.beginPath();c.arc(fx,fy,R*(.13+Math.random()*.08),0,7);c.fill()}
  for(let i=etinc.length;i--;){const p=etinc[i];if((p.v-=dt*2.6)<=0){etinc.splice(i,1);continue}p.vy+=300*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;c.fillStyle=`rgba(255,${150+100*p.v|0},${70*p.v|0},${p.v})`;c.beginPath();c.arc(p.x,p.y,2.4*p.v+.4,0,7);c.fill()}}
-function taille(){W=$('plateau').clientWidth;Hh=$('plateau').clientHeight;D=Math.min(devicePixelRatio||1,2);for(const c of[$('scene'),$('fx')]){c.width=Math.round(W*D);c.height=Math.round(Hh*D)}G.viewport(0,0,$('scene').width,$('scene').height)}
-const ro=new ResizeObserver(taille);ro.observe($('plateau'));taille();
+function taille(){W=$('plateau').clientWidth;Hh=$('plateau').clientHeight;D=Math.min(devicePixelRatio||1,Q.px);for(const c of[$('scene'),$('fx')]){c.width=Math.round(W*D);c.height=Math.round(Hh*D)}G.viewport(0,0,$('scene').width,$('scene').height)}
+const ro=new ResizeObserver(taille);ro.observe($('plateau'));qualite(palier);
 // Pose courante, qui glisse vers la pose voulue
 const po={j:-12,s:0,br:0,bt:0,ya:0,pi:0,te:0,me:0,bg:0,mg:0,bd:0,gx:0,gy:0,y:0};let avant=performance.now(),clin=2,tePrec=0,geste=0,gt=0;
 function image(now){requestAnimationFrame(image); // en premier : une erreur dans une scène ne fige pas le jeu
+  surveille((now-avant)/1000);
   const dt=Math.min(.05,(now-avant)/1000), t=now/1000; T+=Math.min(250,now-avant); avant=now; if(taches.length){const f=taches.filter(o=>o.t<=T).sort((a,b)=>a.t-b.t);if(f.length){taches=taches.filter(o=>o.t>T);f.forEach(o=>o.fn())}}
   if(saisie){const n=Math.min(saisie.txt.length,1+Math.floor((T-saisie.d)/saisie.ms));if(n!==saisie.n){saisie.n=n;$('question').textContent=saisie.txt.slice(0,n)}}
   const v=calme?0:1,cause=T<parle,joie=humeur=='joie',aie=humeur=='aie',k=1-Math.exp(-dt*9),kl=1-Math.exp(-dt*4.5),va=(n,x,q=k)=>{po[n]+=(x-po[n])*q},s=Math.sin;
@@ -84,11 +100,13 @@ function image(now){requestAnimationFrame(image); // en premier : une erreur dan
   va('bg',v*(joie?.2+.09*s(t*9):aie?-.09:cause?.02+.1*s(t*2.6+geste*3)+.05*s(t*4.3):.02*s(t*1.1)));va('mg',v*(joie?.18*s(t*9+1):aie?-.16:cause?.12*s(t*3.4+geste*5):.03*s(t*1.3)));va('bd',v*(joie?.05*s(t*9):cause?-.055+.025*s(t*3.1):.012*s(t*1.2)));
   va('gx',cause?1.2*s(t*.9):saisie?1:1.6*s(t*.5));va('gy',saisie&&!cause?2.2:aie?1.6:.4*s(t*.7));
   if((clin-=dt)<0)clin=1.8+Math.random()*2.8;const cl=clin<.16?Math.sin(clin/.16*Math.PI):aie&&clin<.9?.35:0;const saut=joie?v*Math.abs(s(t*8)):0;
-  G.disable(G.BLEND);G.useProgram(FOND.p);let u=FOND.u;G.bindBuffer(G.ARRAY_BUFFER,quad);G.enableVertexAttribArray(FOND.a);G.vertexAttribPointer(FOND.a,2,G.FLOAT,false,0,0);G.uniform2f(u.uR,W*D,Hh*D);G.uniform1f(u.uT,v*t%600);G.uniform1f(u.uE,energie);G.uniform3fv(u.uA,teinte[0]);G.uniform3fv(u.uB,teinte[1]);G.drawArrays(G.TRIANGLES,0,3);
-  if(pret){G.enable(G.BLEND);G.useProgram(PERSO.p);u=PERSO.u;G.bindBuffer(G.ARRAY_BUFFER,vb);G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,ib);G.enableVertexAttribArray(PERSO.a);G.vertexAttribPointer(PERSO.a,2,G.FLOAT,false,0,0);const z=Hh/vue[2]*Math.min(1.12,Math.max(1,(W/Hh)/1.0));
+  G.disable(G.BLEND);let u=FOND.u,l=W*D,h=Hh*D;const reduit=Q.fond<1&&!G.isContextLost();if(reduit){l=Math.max(1,Math.round(l*Q.fond));h=Math.max(1,Math.round(h*Q.fond));toileFond(l,h)}
+  if(!reduit||petit.n++%Q.rythme===0){if(reduit){G.bindFramebuffer(G.FRAMEBUFFER,petit.fb);G.viewport(0,0,l,h)}G.useProgram(FOND.p);G.bindBuffer(G.ARRAY_BUFFER,quad);G.enableVertexAttribArray(FOND.a);G.vertexAttribPointer(FOND.a,2,G.FLOAT,false,0,0);G.uniform2f(u.uR,l,h);G.uniform1f(u.uT,v*t%600);G.uniform1f(u.uE,energie);G.uniform3fv(u.uA,teinte[0]);G.uniform3fv(u.uB,teinte[1]);G.drawArrays(G.TRIANGLES,0,3)}
+  if(reduit){G.bindFramebuffer(G.FRAMEBUFFER,null);G.viewport(0,0,$('scene').width,$('scene').height);G.useProgram(COPIE.p);G.bindTexture(G.TEXTURE_2D,petit.tex);G.bindBuffer(G.ARRAY_BUFFER,quad);G.enableVertexAttribArray(COPIE.a);G.vertexAttribPointer(COPIE.a,2,G.FLOAT,false,0,0);G.drawArrays(G.TRIANGLES,0,3)}
+  if(pret){G.bindTexture(G.TEXTURE_2D,portraitTex);G.enable(G.BLEND);G.useProgram(PERSO.p);u=PERSO.u;G.bindBuffer(G.ARRAY_BUFFER,vb);G.bindBuffer(G.ELEMENT_ARRAY_BUFFER,ib);G.enableVertexAttribArray(PERSO.a);G.vertexAttribPointer(PERSO.a,2,G.FLOAT,false,0,0);const z=Hh/vue[2]*Math.min(1.12,Math.max(1,(W/Hh)/1.0));
    G.uniform2f(u.uR,W,Hh);G.uniform2f(u.uC,vue[0]+v*(5*s(t*.4)+(Math.random()-.5)*secousse*60),vue[1]+v*(Math.random()-.5)*secousse*60);G.uniform1f(u.uZ,z*(1+.018*s(t*.33)*v));G.uniform2f(u.uD,0,-16*saut-(cause?v*2.5*Math.abs(s(t*4.6)):0));
-   const m={uJ:po.j,uS:po.s,uBr:po.br,uBt:po.bt,uYa:po.ya,uPi:po.pi,uTe:po.te,uMe:po.me,uBg:po.bg,uMg:po.mg,uBd:po.bd,uRe:v*.007*s(t*1.7),uCo:v*(joie?.012*s(t*8*.5):.007*s(t*.8)),uSq:1+(joie?.012*(saut-.5):0),uCl:cl,uE:energie};for(const n in m)G.uniform1f(u[n],m[n]);G.uniform2f(u.uG,po.gx,po.gy);G.uniform3fv(u.uA,teinte[0]);G.uniform3fv(u.uB,teinte[1]);G.drawElements(G.TRIANGLES,ind.length,G.UNSIGNED_SHORT,0)}
-  if(enLigne)defiler();effets(dt,t);if(chrono)$('anneau').style.setProperty('--t',Math.max(0,1-(T-chrono.d)/chrono.ms))}
+   const m={uJ:po.j,uS:po.s,uBr:po.br,uBt:po.bt,uYa:po.ya,uPi:po.pi,uTe:po.te,uMe:po.me,uBg:po.bg,uMg:po.mg,uBd:po.bd,uRe:v*.007*s(t*1.7),uCo:v*(joie?.012*s(t*8*.5):.007*s(t*.8)),uSq:1+(joie?.012*(saut-.5):0),uCl:cl,uE:energie};for(const n in m)G.uniform1f(u[n],m[n]);G.uniform2f(u.uG,po.gx,po.gy);G.uniform3fv(u.uA,teinte[0]);G.uniform3fv(u.uB,teinte[1]);G.drawElements(G.TRIANGLES,Q.maille>1?ind.length-fin:fin,G.UNSIGNED_SHORT,Q.maille>1?fin*2:0)}
+  if(enLigne)defiler();effets(dt,t);if(chrono){const r=Math.max(0,1-(T-chrono.d)/chrono.ms);$('anneau').style.setProperty('--t',Q.leger?Math.ceil(r*90)/90:r)}}
 requestAnimationFrame(image);
 
 /* ---------- Son ---------- */
