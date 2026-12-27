@@ -157,6 +157,9 @@ function pioche(type){const c=TIRAGE.choisir(type,lireVues());retient(c);const[q
 let ecoute=null; const presse=(v,t=performance.now())=>{if(ecoute)ecoute(v,t)};
 document.querySelectorAll('.touche').forEach(b=>{b.addEventListener('pointerdown',e=>{if(!b.disabled)presse(+b.dataset.i,e.timeStamp)});b.addEventListener('click',e=>{if(!e.detail)presse(+b.dataset.i)})});
 $('buzz').addEventListener('pointerdown',e=>{if(!$('buzz').disabled)presse('buzz',e.timeStamp)}); $('buzz').addEventListener('click',e=>{if(!e.detail)presse('buzz')}); // clic sans doigt : clavier seulement, sinon un doigt qui se relève répondrait à la question suivante
+// Les réponses ne se touchent pas : si on essaie, la touche correspondante se signale
+$('reponses').addEventListener('pointerdown',e=>{const i=e.target.closest('[data-i]')?.dataset.i,b=i&&document.querySelector(`.touche[data-i="${i}"]`);if(!b||b.disabled)return;
+ document.querySelectorAll('.ici').forEach(x=>x.classList.remove('ici'));void b.offsetWidth;b.classList.add('ici');clearTimeout(b.fin);b.fin=setTimeout(()=>b.classList.remove('ici'),1200)});
 addEventListener('keydown',e=>{if(!$('titre').hidden)return;const i='1234'.indexOf(e.key);if(i>=0&&!document.querySelector(`.touche[data-i="${i}"]`).disabled)presse(i)});
 const touches=on=>{$('reponses').classList.remove('attente');document.querySelectorAll('.touche').forEach(b=>b.disabled=!on);if(on)document.querySelectorAll('[data-i]').forEach(b=>b.classList.remove('bas','non','oui','choisi'))};
 const buzzer=on=>{$('buzz').disabled=!on;$('buzz').classList.toggle('pret',on);if(on)$('buzz').classList.remove('bas')};

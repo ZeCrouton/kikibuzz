@@ -56,10 +56,12 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #ecran{background:var(--encre);border-top:4px solid var(--or);padding:12px 14px 14px;position:relative}
 #question{font-size:clamp(18px,5vw,21px);line-height:1.25;height:88px;display:flex;align-items:center;color:#fff}
 #question.long{font-size:17px}
-#reponses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-#reponses div{height:52px;border-radius:10px;background:var(--ivoire);color:var(--encre);text-align:left;padding:0 8px 0 0;display:flex;align-items:center;gap:9px;line-height:1.1;overflow:hidden;font-size:15.5px;transition:opacity .2s}
-#reponses svg{width:34px;height:52px;flex:none;background:var(--k);padding:9px}
-#reponses.cache div{background:#2a1c6b;color:transparent}
+/* Un écran d'affichage, pas des boutons : sombre, plat, d'un seul bloc. Seules les touches du pupitre ont du relief */
+#reponses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-top:8px;background:#3a2a80;border:2px solid #3a2a80;border-radius:4px}
+#reponses div{height:54px;background:#0b0629;color:#fff;text-align:left;padding:0 8px 0 0;display:flex;align-items:center;gap:5px;line-height:1.1;overflow:hidden;font-size:15.5px;transition:opacity .2s}
+#reponses svg{width:36px;height:54px;flex:none;padding:7px}
+#reponses svg *{fill:var(--k)}
+#reponses.cache div{color:transparent}
 #reponses.cache svg{opacity:.35}
 #reponses.attente div:not(.choisi):not(.vide){opacity:.38}
 #tour,#compte{display:none}
@@ -101,8 +103,8 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 #joueurs li.prochain{box-shadow:0 0 0 2px var(--or)}
 #reponses .vide{opacity:.12}
 #reponses .non{opacity:.3}
-#reponses .oui{animation:pulse .3s 4 alternate;background:#fff;box-shadow:0 0 0 4px var(--or)}
-#reponses .choisi{box-shadow:0 0 0 4px #fff}
+#reponses .oui{animation:pulse .3s 4 alternate;background:#fff;color:var(--encre);z-index:1;box-shadow:0 0 0 4px var(--or)}
+#reponses .choisi{box-shadow:0 0 0 4px #fff;z-index:1}
 @keyframes pulse{to{transform:scale(1.04)}}
 #rapide{position:absolute;left:14px;right:14px;top:-20px;width:fit-content;background:var(--k);color:var(--encre);border:3px solid var(--encre);border-radius:999px;padding:5px 14px;font-weight:900;font-size:15px;z-index:4;animation:claque .35s cubic-bezier(.2,1.6,.4,1)}
 </style>
@@ -123,6 +125,13 @@ button,select{font:inherit;color:inherit;border:0;touch-action:manipulation;user
 @keyframes allume{from{filter:brightness(1)}to{filter:brightness(1.22);box-shadow:inset 0 5px 0 #ffffff59,0 7px 0 var(--o),0 0 0 3px #fff,0 0 20px 4px var(--k)}}
 .touche.bas:disabled{outline:4px solid #fff;outline-offset:2px}
 .touche.bas,.touche:not(:disabled):active{transform:translateY(6px);box-shadow:inset 0 5px 0 #ffffff40,0 1px 0 var(--o),0 3px 0 3px #0b062966;filter:none;opacity:1}
+/* Il a touché une réponse à l'écran : la bonne touche saute et l'appelle */
+.touche{position:relative}
+.touche.ici:not(:disabled){animation:ici .4s 3;z-index:3}
+.touche.ici:not(:disabled)::after{position:absolute;top:50%;margin-top:-15px;background:#fff;color:var(--encre);border-radius:10px;padding:7px 10px;font:900 15px/1 Lexend,sans-serif;white-space:nowrap;pointer-events:none}
+#gauche .ici::after{content:'◀ Appuie ici !';left:calc(100% + 6px)}
+#droite .ici::after{content:'Appuie ici ! ▶';right:calc(100% + 6px)}
+@keyframes ici{40%{transform:translateY(-9px) scale(1.12);filter:brightness(1.3)}}
 #anneau{--t:1;width:clamp(132px,38vw,156px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--or) calc(var(--t)*1turn),var(--encre) 0)}
 #buzz{width:84%;aspect-ratio:1;border-radius:50%;font:900 30px/1 Lexend,sans-serif;color:#fff;background:radial-gradient(circle at 36% 24%,#ff9d8e 0 7%,#ff4a43 20%,var(--rouge) 52%,#c4003a 100%);box-shadow:0 0 0 6px var(--encre),inset 0 -9px 0 #a00032;transition:transform .06s,box-shadow .06s,filter .2s}
 #buzz:disabled{filter:saturate(.4) brightness(.72)}
@@ -260,7 +269,7 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 }
 @media (max-height:540px){
 #ecran{padding:8px 14px 10px}
-#reponses div,#reponses svg{height:44px}
+#reponses div,#reponses svg{height:46px}
 #pupitre{padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
 .touche{height:50px}
 #anneau{width:116px}
