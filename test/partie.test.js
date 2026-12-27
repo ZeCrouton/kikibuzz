@@ -160,3 +160,22 @@ test('bombe : annoncée avant de s\'allumer, durée imprévisible', async () => 
   }
   assert.ok(Math.min(...durees) < 22000 && Math.min(...durees) > 14000, `${Math.min(...durees)}`); assert.ok(Math.max(...durees) > 52000 && Math.max(...durees) < 70000);
 });
+test('bombe : elle n\'explose pas avant que chacun ait joué, et reste imprévisible ensuite', async () => {
+  for (const nb of [4, 8]) {
+    const victimes = new Set(), restes = [];
+    for (let k = 0; k < 25; k++) {
+      const s = await simuler({ nb, joue: (j, m, b) => ({ v: b, rt: 4000 }) }); let servis, complet;
+      for (const x of s.scenes) {
+        if (x.k === 'meche') { servis = new Set(); complet = 0; }
+        if (x.k === 'tour') { servis.add(x.id); if (servis.size === nb) complet ||= x.a; }
+        if (x.k === 'boum') { assert.equal(servis.size, nb, 'un joueur n\'a pas joué'); victimes.add(x.id); restes.push(x.a - complet); }
+      }
+    }
+    assert.equal(victimes.size, nb); assert.ok(Math.max(...restes) - Math.min(...restes) > 15000);
+  }
+});
+test('bombe : un joueur qui ne répond pas ne la bloque pas', async () => {
+  const s = await simuler({ nb: 8, joue: (j, m, b) => j.id === 3 ? null : { v: b, rt: 4000 } }); let debut;
+  assert.equal(s.de('boum').length, 4);
+  for (const x of s.scenes) { if (x.k === 'tour') debut = x.a; if (x.k === 'boum') assert.ok(x.a - debut < 62000); }
+});

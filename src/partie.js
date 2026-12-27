@@ -17,6 +17,10 @@ const TOUS_REPONDENT = 10000, REPONSE_BUZZ = 5000, CHOIX_VICTIME = 6000, FIN_LEC
 const MECHE_MIN = 15000, MECHE_MAX = 60000, PASSAGE = 1100; // durée d'une bombe, tirée au hasard ; temps d'annonce du porteur suivant
 const ANNONCE_BOMBE = 2600; // la grande annonce « Nouvelle bombe ! » ; la mèche ne s'allume qu'après
 
+// Tant que tout le monde n'a pas joué, celui qui reçoit la bombe pour la première fois a au moins ce temps-là.
+// Si la mèche a dû être rallongée pour ça, sa fin est retirée au hasard après le premier tour, pour rester imprévisible.
+const PREMIER_TOUR = 20000, SURPRISE_MIN = 5000, SURPRISE_MAX = 30000;
+
 export class Arret extends Error {}
 
 // Chez Cloudflare, Date.now() peut rester figé entre deux messages et un minuteur peut sonner un peu tôt.
@@ -258,12 +262,20 @@ export class Partie {
       if (!this.joueur(id)?.present) id = this.tire(this.presents()).id;
       this.scene('meche', { numero: k + 1, total });
       await this.pause(ENCHAINER + ANNONCE_BOMBE - 200);
-      let fin = maintenant() + MECHE_MIN + this.hasard() * (MECHE_MAX - MECHE_MIN), prolongee = false, explose = false;
+      let fin = maintenant() + MECHE_MIN + this.hasard() * (MECHE_MAX - MECHE_MIN), prolongee = false, explose = false, retenue = false;
+      const servis = new Set(); // ceux qui ont déjà eu cette bombe
       // Annonce à qui passe la bombe, avant que sa question apparaisse
       const passer = async de => {
         const mot = this.mot('atoi');
         this.scene('passage', { id, de, suivant: suivant(id), mot }, 200);
         await this.pause(200 + Math.max(PASSAGE, duree(mot) + 100));
+        if (!servis.has(id)) {
+          servis.add(id);
+          if (fin - maintenant() < PREMIER_TOUR) { retenue = true; fin = maintenant() + PREMIER_TOUR; }
+        } else if (retenue) {
+          retenue = false; prolongee = true;
+          fin = maintenant() + SURPRISE_MIN + this.hasard() * (SURPRISE_MAX - SURPRISE_MIN);
+        }
         // Une seule fois : celui qui la reçoit in extremis a le temps de lire et de répondre
         if (!prolongee && fin - maintenant() < 4000) { prolongee = true; fin = maintenant() + 5000; }
       };

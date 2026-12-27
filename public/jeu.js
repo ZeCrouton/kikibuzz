@@ -258,10 +258,13 @@ async function auBuzzer(p,n){await manche(p,'Au buzzer','Le premier qui buzze r�
 const compteBombe=(k,n)=>{$('compte').textContent=`Bombe ${k} sur ${n}`}, resteBombes=r=>r>1?` Encore ${r} bombes !`:r?' Encore une bombe !':' C\'était la dernière !';
 async function laBombe(p,n){await manche(p,'La bombe','Réponds juste pour la refiler au voisin. Elle explose sans prévenir !');
  const ordre=[1,0,2,3];let o=Math.floor(Math.random()*4);
- for(let k=0;k<n;k++){nouvelleBombe(k+1,n);await pause(p,ANNONCE_BOMBE);let fin=T+hasard(15000,60000),vit=true,prolongee=false;
+ for(let k=0;k<n;k++){nouvelleBombe(k+1,n);await pause(p,ANNONCE_BOMBE);let fin=T+hasard(15000,60000),vit=true,prolongee=false,retenue=false;const servis=new Set();
   const bat=()=>{if(p!==partie||!vit)return;SONS.tic();apres(hasard(260,420),bat)};bat(); // rythme irrégulier : il ne trahit pas la fin
   // Annonce à qui passe la bombe, avant que sa question apparaisse
-  const passer=async()=>{const moi=ordre[o%4]===0,m=mot('atoi');if(moi)await prete(p,m);etatBombe(ordre[o%4],ordre[(o+1)%4],'passe');if(moi)dire(m);await pause(p,moi?Math.max(1100,duree(m)+100):1100);if(!prolongee&&fin-T<4000){prolongee=true;fin=T+5000}};await passer();
+  const passer=async()=>{const moi=ordre[o%4]===0,m=mot('atoi');if(moi)await prete(p,m);etatBombe(ordre[o%4],ordre[(o+1)%4],'passe');if(moi)dire(m);await pause(p,moi?Math.max(1100,duree(m)+100):1100);
+   // Même règle qu'à plusieurs (src/partie.js) : chacun joue au moins une fois avant l'explosion
+   const i=ordre[o%4];if(!servis.has(i)){servis.add(i);if(fin-T<20000){retenue=true;fin=T+20000}}else if(retenue){retenue=false;prolongee=true;fin=T+hasard(5000,30000)}
+   if(!prolongee&&fin-T<4000){prolongee=true;fin=T+5000}};await passer();
   while(T<fin){const i=ordre[o%4],{q,r,b}=pioche('bombe');await prete(p,q);etatBombe(i,ordre[(o+1)%4],'joue');texte(q);montreRep(r);dire(q);let v;
    if(i){touches(false);$('reponses').classList.add('attente');await pause(p,Math.min(Math.max(duree(q)+250,hasard(1300,2600)*TEMPS[i]*[1.25,1,.8][nv]),Math.max(50,fin-T)));v=Math.random()<[.7,.8,.9][nv]?b:autreQue(b)}
    else{touches(true);const a=await attend('rep',Math.max(50,fin-T),false);verif(p);v=a.v;touches(false)}

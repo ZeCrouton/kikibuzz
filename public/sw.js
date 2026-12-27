@@ -22,7 +22,7 @@ const FICHIERS = {
  "icones/icone-192.png": "c21970675c",
  "icones/icone-512.png": "5f2d10c4e6",
  "./": "e67723e073",
- "jeu.js": "de7b8ebbc1",
+ "jeu.js": "090c6103d7",
  "manifest.webmanifest": "8c9efad596",
  "multi.js": "3cb92fd575",
  "polices/lexend-500.woff2": "27cf5288dd",
