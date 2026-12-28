@@ -1,8 +1,9 @@
-// Chaque version est téléchargée en entier, puis remplace l'ancienne d'un coup : jamais de mélange, et le solo marche hors ligne.
-// Un fichier inchangé (les voix, par exemple) n'est pas téléchargé à nouveau.
-// FICHIERS est rempli par « npm run empreintes » : chemin -> empreinte du contenu.
+// Chaque version est téléchargée en entier, puis remplace l'ancienne d'un coup : jamais de mélange, et le jeu marche hors ligne.
+// Un fichier inchangé n'est pas téléchargé à nouveau, et un téléchargement coupé reprend où il en était.
+// EMPREINTE et FICHIERS sont remplis par « npm run empreintes » : chemin -> empreinte du contenu.
+const EMPREINTE = '52382a1c2a';
 const FICHIERS = {
- "appli.js": "4c62ab5d32",
+ "appli.js": "041ad319c2",
  "buzzers.js": "80805df263",
  "buzzers/basse.mp3": "462ae31a05",
  "buzzers/cuivres.mp3": "8f6839eb9c",
@@ -21,7 +22,7 @@ const FICHIERS = {
  "icones/icone-180.png": "68efaf79f0",
  "icones/icone-192.png": "c21970675c",
  "icones/icone-512.png": "5f2d10c4e6",
- "./": "0154a588d1",
+ "./": "52382a1c2a",
  "jeu.js": "2103a610cb",
  "manifest.webmanifest": "8c9efad596",
  "multi.js": "29099673bb",
@@ -64,13 +65,22 @@ const FICHIERS = {
 const CACHE = 'kikibuzz';
 const cle = f => new URL(`${f}?v=${FICHIERS[f]}`, self.registration.scope).href;
 
+// Juste après une mise en ligne, l'hébergeur peut encore servir un ancien fichier : on contrôle le contenu avant de le garder.
+async function conforme(r, f) {
+  const o = await r.clone().arrayBuffer();
+  if (FICHIERS[f] === EMPREINTE) return new TextDecoder().decode(o).includes(`name="empreinte" content="${EMPREINTE}"`);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', o))].map(x => x.toString(16).padStart(2, '0')).join('').startsWith(FICHIERS[f]);
+}
 async function telecharger() {
   const c = await caches.open(CACHE);
   await Promise.all(Object.keys(FICHIERS).map(async f => {
-    if (await c.match(cle(f))) return;
-    const r = await fetch(cle(f), { cache: 'reload' });
-    if (!r.ok || r.redirected) throw new Error(f);
-    await c.put(cle(f), r);
+    const la = await c.match(cle(f)); if (la && await conforme(la, f)) return;
+    for (let n = 1; ; n++) {
+      const r = await fetch(`${cle(f)}&n=${n}-${Date.now()}`, { cache: 'reload' }).catch(() => null);
+      if (r?.ok && !r.redirected && await conforme(r, f)) return c.put(cle(f), r);
+      if (n === 4) throw new Error(f); // l'ancienne version reste en place, la page relancera
+      await new Promise(ok => setTimeout(ok, 1500 * n));
+    }
   }));
 }
 async function nettoyer() {
@@ -79,6 +89,8 @@ async function nettoyer() {
 }
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(telecharger()); });
 self.addEventListener('activate', e => e.waitUntil(nettoyer().then(() => self.clients.claim())));
+// La page demande quelle version est en place, et la compare à la sienne
+self.addEventListener('message', e => { if (e.data === 'version') e.ports[0]?.postMessage(EMPREINTE); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), base = new URL(self.registration.scope).pathname;
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;

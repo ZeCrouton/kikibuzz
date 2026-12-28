@@ -1,15 +1,24 @@
 /* L'application : mise à jour toute seule, installation, et pas de rechargement en glissant vers le bas. */
 
 /* ---------- Mise à jour automatique ---------- */
-// On regarde au lancement et à chaque retour dans l'app. La nouvelle version s'applique depuis l'accueil, jamais en pleine partie.
-let majPrete=false; const appliqueMaj=()=>{if(majPrete&&!$('titre').hidden&&!enLigne&&document.activeElement!==$('prenom')){majPrete=false;location.reload()}};
-if('serviceWorker'in navigator&&isSecureContext){const sw=navigator.serviceWorker;let dejaLa=!!sw.controller, dernier=0;
- sw.addEventListener('controllerchange',()=>{if(!dejaLa){dejaLa=true;return}majPrete=true;appliqueMaj()});
- sw.register('sw.js',{updateViaCache:'none'}).then(r=>{const chercher=()=>{if(document.hidden||Date.now()-dernier<60000)return;dernier=Date.now();r.update().catch(()=>{})};
-  chercher();document.addEventListener('visibilitychange',chercher);addEventListener('online',chercher);setInterval(chercher,300000)}).catch(()=>{});
- // L'accueil réapparaît (fin de partie, bouton Quitter ou Retour) : c'est le bon moment
- new MutationObserver(()=>setTimeout(appliqueMaj,1500)).observe($('titre'),{attributes:true,attributeFilter:['hidden']});
- $('prenom').addEventListener('blur',()=>setTimeout(appliqueMaj,300))}
+// On cherche au lancement, à chaque retour dans l'app puis régulièrement. La nouvelle version s'applique depuis l'accueil, jamais en pleine partie.
+// La page compare sa propre version à celle en place : même un signal manqué se rattrape à la vérification suivante.
+if('serviceWorker'in navigator&&isSecureContext){
+ const sw=navigator.serviceWorker, ici=document.querySelector('meta[name="empreinte"]').content; let r=null, prete='', enCours=false, minuteur, rates=0, doigt=-9999;
+ const auPlus=(p,ms)=>Promise.race([p,new Promise((_,non)=>setTimeout(non,ms))]);
+ const version=w=>auPlus(new Promise(ok=>{const c=new MessageChannel();c.port1.onmessage=e=>ok(e.data);w.postMessage('version',[c.port2])}),4000).catch(()=>'');
+ const comparer=async()=>{for(const w of[r?.waiting,r?.active]){const v=w&&await version(w);if(v&&v!==ici){prete=v;return}}}; // « waiting » : téléchargée, mais le navigateur attend que l'ancienne ait fini un échange ; le rechargement la libère
+ const chercher=async()=>{if(enCours)return;enCours=true;clearTimeout(minuteur);let ok=true,arrive=false;
+  if(!document.hidden)try{r??=await sw.register('sw.js',{updateViaCache:'none'});await comparer();if(!prete){await auPlus(r.update(),20000);arrive=!!(r.installing||r.waiting);await comparer()}}catch{ok=false}
+  // Réseau pas encore revenu, ou version en cours de téléchargement : on repasse vite, puis de moins en moins souvent si ça coince
+  rates=ok&&!arrive?0:rates+1;enCours=false;minuteur=setTimeout(chercher,rates?Math.min(3000*1.5**rates,300000):$('titre').hidden?300000:60000)};
+ const revenir=()=>{if(!document.hidden){rates=0;chercher()}};
+ // Trois essais au plus par version, pour ne jamais tourner en rond
+ const applique=()=>{try{const[v,k]=(sessionStorage.getItem('kikibuzz-essais')??'').split(' '),n=v===prete?+k:0;if(n>2)return;sessionStorage.setItem('kikibuzz-essais',`${prete} ${n+1}`)}catch{return}location.reload()};
+ addEventListener('pointerdown',()=>{doigt=performance.now()},true);
+ sw.addEventListener('controllerchange',comparer);document.addEventListener('visibilitychange',revenir);for(const n of['online','pageshow'])addEventListener(n,revenir);
+ setInterval(()=>{if(prete&&!document.hidden&&!$('titre').hidden&&!enLigne&&document.activeElement!==$('prenom')&&performance.now()-doigt>1500)applique()},1000);
+ chercher()}
 
 /* ---------- Installation sur l'écran d'accueil ---------- */
 let invite=null; const installee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true, integree=self!==top;
