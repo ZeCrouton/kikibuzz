@@ -19,7 +19,7 @@ const message=t=>{$('message').textContent=t};
 function ouvrirEntree(){accueil();montre('entrer');$('nom').value=lire('prenom','');message('')}
 function monNom(){const n=$('nom').value.trim();if(!n){message('Écris ton prénom pour entrer.');$('nom').focus();return''}ecrire('prenom',n);$('prenom').value=n;nomme();return n}
 $('plusieurs').onclick=ouvrirEntree;
-$('retour').onclick=()=>{if(ws)sortirSalle();history.replaceState(null,'',location.pathname);montre('titre')};
+$('retour').onclick=()=>{if(ws)sortirSalle();adresse(location.pathname);montre('titre')};
 $('creer').onclick=async()=>{if(!monNom())return;ouvreSon();$('creer').disabled=true;message('Création…');
  try{const r=await fetch('/api/creer',{method:'POST'});if(!r.ok)throw 0;const c=(await r.json()).code;if(!$('entrer').hidden){code=c;connecter()}}catch{message('Création impossible. Vérifie ta connexion et réessaie.')}$('creer').disabled=false};
 $('rejoindre').onclick=()=>{if(!monNom())return;const c=$('code').value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){message('Le code contient 4 lettres.');return}ouvreSon();code=c;connecter()};
@@ -37,7 +37,7 @@ function connecter(){message('Connexion…');clearTimeout(connecter.attente);
   connecter.attente=setTimeout(()=>{if(s===ws&&code)connecter()},Math.min(400*2**essais++,4000))}}
 const reseau=t=>{$('reseau').hidden=!t;$('reseau').textContent=t};
 function sortirSalle(t=''){const s=ws;ws=null;code='';entre=false;salle=null;enLigne=false;muet=discret=false;file=[];tictac=false;reseau('');essais=0;voixChoisie=null;
- if(s&&s.readyState<2)s.close();J.splice(0,J.length,...SOLO.map(j=>({...j,s:0})));nomme();buzzersSolo();accueil();ouvrirEntree();VOCAL.fin();message(t);history.replaceState(null,'',location.pathname)}
+ if(s&&s.readyState<2)s.close();J.splice(0,J.length,...SOLO.map(j=>({...j,s:0})));nomme();buzzersSolo();accueil();ouvrirEntree();VOCAL.fin();message(t);adresse(location.pathname)}
 function quitterSalle(){envoyer({t:'quitter'});sortirSalle('Tu as quitté la partie.')}
 $('quitterSalon').onclick=quitterSalle;
 addEventListener('pagehide',()=>{if(ws)ws.close()});
@@ -74,7 +74,7 @@ $('parle').onchange=()=>{voixChoisie=$('parle').checked;regleSon()};
 /* ---------- Salon ---------- */
 function auSalon(revanche){file=[];tictac=false;ecoute=chrono=null;chut();net();range();ambiance(revanche?'or':'base');montre('salon');plan('titre',true);scenesVues=0;envoyer({t:'vues',vues:lireVues()})}
 function afficherSalon(){const m=salle, hote=m.hote===m.toi, n=m.joueurs.length;
- if($('codeSalle').textContent!==code||!$('qr').firstChild){$('codeSalle').textContent=code;history.replaceState(null,'','#'+code);
+ if($('codeSalle').textContent!==code||!$('qr').firstChild){$('codeSalle').textContent=code;adresse('#'+code);
   import('./qrcode.mjs').then(({default:qrcode})=>{const q=qrcode(0,'M');q.addData(location.href);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0})}).catch(()=>{})}
  $('presents').classList.toggle('serre',n>4);
  $('presents').replaceChildren(...J.map((j,i)=>{const e=document.createElement('li'),p=document.createElement('small');e.style.setProperty('--k',j.k);e.textContent=j.n+(i?'':' (toi)');e.className=[j.vocal&&'vocal',j.cause&&'cause',j.sourd&&'sourd'].filter(Boolean).join(' ');p.textContent=(j.sourd?'voix coupée':j.liaison?'connexion…':j.micro?'micro ouvert':j.vocal?'écoute':j.hote?'mène la partie':'prêt')+(j.s?`, ${j.s} pts`:'');e.append(p);return e}));

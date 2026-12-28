@@ -110,7 +110,7 @@ function rendu(){const d=distance(), salon=!$('salon').hidden;$('vocal').hidden=
  if(!enLigne)return;scores();if(salon)afficherSalon()}
 $('microSalon').onclick=$('microJeu').onclick=basculer;$('discuter').onclick=$('bulle').onclick=discuter;
 
-return {signal,rendu,paquet,
+return {avis,signal,rendu,paquet,
  // Nouvel état de la salle : qui est là, qui a ouvert son micro, sommes-nous à distance
  etat(){if(!distance()&&dedans)sortir();for(const j of J)j.sourd=sourds.has(j.id);accorder();rendu()},
  // Connexion à la salle (re)établie : les anciennes liaisons ne valent plus rien
