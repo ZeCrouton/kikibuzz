@@ -153,7 +153,9 @@ function lireVues(){const v=lire('vues',null);if(v)return TIRAGE.propre(v);
  // Avant la version 1.5, chaque manche avait sa propre liste de numéros
  const l=['qcm','buzz','bombe'].flatMap(t=>{const a=lire('vues-'+t,[]);return Array.isArray(a)?a.map((n,i)=>[i/a.length,`${t}:${n}`]):[]});return TIRAGE.propre(l.sort((a,b)=>a[0]-b[0]).map(x=>x[1]))}
 const retient=c=>ecrire('vues',TIRAGE.retenir(lireVues(),c));
-function pioche(type){const c=TIRAGE.choisir(type,lireVues());retient(c);const[q,bon,...x]=TIRAGE.question(c),r=melange([bon,...x]);return{q,r,b:r.indexOf(bon)}}
+function pioche(type){const c=TIRAGE.choisir(type,lireVues(),Math.random,mesThemes());retient(c);const[q,bon,...x]=TIRAGE.question(c),r=melange([bon,...x]);return{q,r,b:r.indexOf(bon)}}
+// Thèmes choisis pour jouer seul, retenus d'une partie à l'autre
+const mesThemes=()=>TIRAGE.propresThemes(lire('themes',[]));
 let ecoute=null; const presse=(v,t=performance.now())=>{if(ecoute)ecoute(v,t)};
 document.querySelectorAll('.touche').forEach(b=>{b.addEventListener('pointerdown',e=>{if(!b.disabled)presse(+b.dataset.i,e.timeStamp)});b.addEventListener('click',e=>{if(!e.detail)presse(+b.dataset.i)})});
 $('buzz').addEventListener('pointerdown',e=>{if(!$('buzz').disabled)presse('buzz',e.timeStamp)}); $('buzz').addEventListener('click',e=>{if(!e.detail)presse('buzz')}); // clic sans doigt : clavier seulement, sinon un doigt qui se relève répondrait à la question suivante
@@ -279,11 +281,24 @@ async function lePodium(p,cle,avant){net();const c=[...J].sort((a,b)=>b.s-a.s),r
  for(let k=0;k<4;k++){c[0].saut=2;c[1].saut=k%2?1:0;await pause(p,1900);if(k==1)lacher()}
  accueil(moi&&egal?`Égalité en tête avec ${J[0].s} points ! On se départage ?`:moi?`Victoire avec ${J[0].s} points ! On remet ça ?`:`Tu finis ${rang}e avec ${J[0].s} points. La revanche ?`)}
 
+/* ---------- Choix des thèmes ---------- */
+// La même fenêtre sert à l'accueil et au salon : l'un et l'autre donnent les thèmes de départ et ce qu'il faut faire du choix
+let finThemes=null; const caseThemes=()=>[...$('listeThemes').children];
+for(const[c,[n]]of[['',['Tous les thèmes']],...Object.entries(THEMES)]){const b=document.createElement('button');b.type='button';b.dataset.t=c;b.textContent=n;$('listeThemes').append(b)}
+function cocheThemes(l){caseThemes().forEach(b=>b.setAttribute('aria-pressed',b.dataset.t?l.includes(b.dataset.t):!l.length))}
+const themesCoches=()=>caseThemes().filter(b=>b.dataset.t&&b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.t);
+$('listeThemes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,l=themesCoches();cocheThemes(!t?[]:TIRAGE.propresThemes(l.includes(t)?l.filter(x=>x!==t):[...l,t]))};
+function choisirThemes(l,fin){finThemes=fin;cocheThemes(l);$('choixThemes').hidden=false;$('listeThemes').scrollTop=0;$('listeThemes').firstChild.focus({preventScroll:true})}
+function fermerThemes(garder=true){if($('choixThemes').hidden)return;$('choixThemes').hidden=true;const f=finThemes;finThemes=null;if(garder)f?.(themesCoches())}
+$('okThemes').onclick=()=>fermerThemes();
+const montreThemes=()=>{$('themes').textContent=TIRAGE.nomThemes(mesThemes())};
+$('themes').onclick=()=>choisirThemes(mesThemes(),l=>{ecrire('themes',l);montreThemes();$('themes').focus({preventScroll:true})});montreThemes();
+
 /* ---------- Accueil ---------- */
 function range(){porteur=-1;cf.length=0;ambiance('base');J.forEach(j=>j.saut=0)}
 const cleRecord=()=>/^\d/.test($('debut').value)?$('debut').value+'-'+$('niveau').value:'';
 const montreRecord=()=>{const c=cleRecord(),n=c&&lire('record-'+c,0);$('record').textContent=n?`Record : ${n} pts`:''};
-function accueil(t){partie++;taches=[];ecoute=chrono=null;chut();if(t)$('soustitre').textContent=t;net();range();$('joueurs').hidden=$('sortir').hidden=true;$('titre').hidden=false;$('ecran').hidden=$('pupitre').hidden=true;plan('titre',true);$('anneau').style.setProperty('--t',1);montreRecord()}
+function accueil(t){fermerThemes(false);partie++;taches=[];ecoute=chrono=null;chut();if(t)$('soustitre').textContent=t;net();range();$('joueurs').hidden=$('sortir').hidden=true;$('titre').hidden=false;$('ecran').hidden=$('pupitre').hidden=true;plan('titre',true);$('anneau').style.setProperty('--t',1);montreRecord()}
 // Quitter : un premier appui demande confirmation, le second arrête la partie
 let doute=0; const sortie=on=>{clearTimeout(doute);$('sortir').classList.toggle('sur',on);$('sortir').textContent=on?'Vraiment ?':'Quitter';if(on)doute=setTimeout(()=>sortie(false),3000)};
 $('sortir').onclick=()=>{if(!$('sortir').classList.contains('sur'))return sortie(true);sortie(false);if(enLigne)quitterSalle();else accueil('Partie arrêtée. On recommence ?')};

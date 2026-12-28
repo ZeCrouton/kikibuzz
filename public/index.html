@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="empreinte" content="52382a1c2a">
+<meta name="empreinte" content="925c43edf1">
 <title>Kikibuzz</title>
 <meta name="claude:search" content="Jeu de quiz télé pour smartphone, jouable seul contre trois adversaires simulés. Un présentateur blond à lunettes, en costume noir et micro à la main, anime en gros plan un plateau LED moderne : manches rapidité, buzzer, vol de points et bombe. Buzzer rouge et quatre touches de couleur.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -200,6 +200,7 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
   <div class="reglages">
     <label>Partie <select id="debut"><option value="5">Courte</option><option value="8">Normale</option><option value="m0">Rapidité seule</option><option value="m1">Buzzer seul</option><option value="m2">Vol seul</option><option value="m3">Bombe seule</option></select></label>
     <label>Adversaires <select id="niveau"><option value="0">Faciles</option><option value="1" selected>Normaux</option><option value="2">Costauds</option></select></label>
+    <div class="large champ"><span id="t-themes">Thèmes</span> <button type="button" id="themes" class="choix" aria-labelledby="t-themes themes"></button></div>
     <p id="record" style="grid-column:1/-1;text-align:center;font-weight:700"></p>
   </div>
   <button id="plusieurs" class="gros" hidden>Jouer à plusieurs</button>
@@ -259,6 +260,20 @@ h1{font:900 clamp(42px,12.6vw,58px)/.9 Lexend,sans-serif;color:var(--or)}
 #presents li.vocal{border-right:5px solid var(--c)}
 #joueurs li.cause,#presents li.cause{box-shadow:0 0 0 3px #4dff96}
 #joueurs li.sourd span,#presents li.sourd{text-decoration:line-through}
+/* Thèmes : un bouton qui ressemble aux listes voisines ouvre la fenêtre de choix */
+.champ{display:grid;gap:4px;font-size:14px;text-align:left}
+.choix{height:46px;width:100%;border-radius:14px;padding:0 34px 0 12px;background:var(--ivoire) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23160c40' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center/12px;color:var(--encre);font:700 16px Lexend,sans-serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panneau .choix{height:48px;border-radius:12px}
+.choix:disabled{background:#33227f;color:#fff;padding:0 12px;text-align:center}
+#choixThemes{position:absolute;inset:0;z-index:20;background:var(--encre);padding:calc(18px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:12px;text-align:center}
+#choixThemes h2{font:900 26px/1.1 Lexend,sans-serif;color:var(--or)}
+#choixThemes p{font-weight:500;font-size:15px}
+#listeThemes{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(50px,64px);gap:8px;overflow-y:auto;overscroll-behavior:contain;padding:3px;align-content:start}
+#listeThemes button{border-radius:12px;background:#33227f;color:#fff;font:700 16px/1.15 Lexend,sans-serif;padding:4px 8px;border:3px solid transparent}
+#listeThemes button:first-child{grid-column:1/-1}
+#listeThemes [aria-pressed=true]{background:var(--c);border-color:#fff}
+#listeThemes [aria-pressed=true]::before{content:'✓ '}
+@media (max-height:700px){#listeThemes{grid-auto-rows:44px;gap:6px}#listeThemes button{font-size:15px}#choixThemes{gap:8px;padding-top:12px}#choixThemes p{font-size:13px}}
 #reseau{position:absolute;inset:50% 24px auto;background:var(--or);color:var(--encre);border-radius:12px;padding:12px;text-align:center;z-index:9;font-weight:900}
 /* Petits téléphones : le décor cède de la place, les touches restent toujours visibles */
 @media (max-height:620px){
@@ -312,12 +327,19 @@ h1{font-size:40px}
     <label>Vous êtes <select id="lieu"><option value="piece">Même pièce</option><option value="distance">À distance</option></select></label>
     <label>Partie <select id="longueur"><option value="5">Courte</option><option value="8">Normale</option></select></label>
   </div>
+  <div class="large champ"><span id="t-themesSalon">Thèmes</span> <button type="button" id="themesSalon" class="choix" aria-labelledby="t-themesSalon themesSalon"></button></div>
   <label>Ton buzzer <select id="buzzerSalon"></select></label>
   <label class="case"><input type="checkbox" id="parle"> Jean-Mi parle sur ce téléphone</label>
   <div id="vocal" hidden><button id="discuter" class="doux"><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path class="barre" d="M4 2l16 20"/></svg><span></span></button><button id="microSalon" class="doux" hidden><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/><path class="barre" d="M4 3l16 18"/></svg><span></span></button></div>
   <p id="etatSalon" role="status"></p>
   <button id="lancer" class="gros">C'est parti !</button>
   <button id="quitterSalon" class="doux">Quitter</button>
+</section>
+<section id="choixThemes" role="dialog" aria-modal="true" aria-labelledby="titreThemes" hidden>
+  <h2 id="titreThemes">Choisis tes thèmes</h2>
+  <p>Pour Rapidité et Vol de points. La bombe les mélange à ses questions éclair, le buzzer garde ses énigmes.</p>
+  <div id="listeThemes"></div>
+  <button id="okThemes" class="gros">Valider</button>
 </section>
 <p id="reseau" role="status" hidden></p>
 <p id="avis" role="status" hidden></p>

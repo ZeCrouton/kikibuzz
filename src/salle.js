@@ -9,7 +9,7 @@ const SALON_OUBLIE = 15 * 60e3; // une salle ouverte consomme le quota gratuit :
 export class Salle extends DurableObject {
   joueurs = new Map(); // jeton -> joueur, dans l'ordre d'arrivée
   suivantId = 1;
-  reglages = { lieu: 'piece', longueur: 5 };
+  reglages = { lieu: 'piece', longueur: 5, themes: [] };
   partie = null;
   veille = null;
   activite = Date.now(); // dernière chose faite au salon
@@ -126,6 +126,7 @@ export class Salle extends DurableObject {
       if (['piece', 'distance'].includes(m.lieu)) this.reglages.lieu = m.lieu;
       if (this.reglages.lieu === 'piece') for (const x of this.liste()) x.vocal = x.micro = false;
       if ([5, 8].includes(m.longueur)) this.reglages.longueur = m.longueur;
+      if (Array.isArray(m.themes)) this.reglages.themes = globalThis.TIRAGE.propresThemes(m.themes);
       this.diffuserEtat();
     } else if (m.t === 'lancer' && j === this.hote() && !this.partie && this.presents().length > 1) {
       this.lancer();
@@ -165,6 +166,7 @@ export class Salle extends DurableObject {
       joueurs: () => this.liste(),
       diffuser: m => this.diffuser(m),
       longueur: this.reglages.longueur,
+      themes: this.reglages.themes,
       vues: globalThis.TIRAGE.reunir(this.presents().map(j => j.vues)), // ce que chacun a déjà vu, pas seulement l'hôte
     });
     this.diffuserEtat();

@@ -18,6 +18,8 @@ Gratuit, sans compte et sans publicité.
 | Vol de points | Le plus rapide à trouver vole 200 points à la victime de son choix. |
 | La bombe | Réponds juste pour la refiler au voisin, avant qu'elle explose. |
 
+On peut choisir ses thèmes parmi treize avant de jouer, ou garder « Tous les thèmes ». Ils valent pour Rapidité et Vol de points ; la bombe les mélange à ses questions éclair et le buzzer garde ses énigmes.
+
 Les téléphones partagent une horloge commune et chacun mesure lui-même le temps de réaction de son joueur : une connexion lente ne fait pas perdre un buzz.
 
 Chacun choisit le bruit de son buzzer. Dans une même partie, il n'y en a pas deux pareils : on reconnaît à l'oreille qui a buzzé.

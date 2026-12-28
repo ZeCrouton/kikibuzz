@@ -7,7 +7,8 @@ const remplir=()=>{if(vide)return;try{while(cran<CRANS){history.pushState({cran:
 for(const n of['pointerup','touchend','click','keydown'])addEventListener(n,e=>{if(e.isTrusted)remplir()},true);
 // Vrai si l'appui a servi dans le jeu. On ne quitte jamais une partie ou un salon par ce bouton seul
 function agir(){
- if(!$('sortir').hidden)sortie(true);
+ if(!$('choixThemes').hidden)fermerThemes();
+ else if(!$('sortir').hidden)sortie(true);
  else if(!$('salon').hidden)VOCAL.avis('Touche « Quitter » en bas pour sortir de la partie.');
  else if(!$('entrer').hidden)$('retour').click();
  else return false;

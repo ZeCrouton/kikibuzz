@@ -9,7 +9,7 @@ const envoyer=m=>{if(ws?.readyState===1)ws.send(JSON.stringify(m))};
 const heure=(t=performance.now())=>t+(calage?.decalage??0);
 const rang=id=>J.findIndex(j=>j.id===id);
 const nomme2=id=>J[rang(id)]?.n??'Un joueur';
-const montre=id=>{for(const s of['titre','entrer','salon'])$(s).hidden=s!==id;const jeu=!id;$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=$('sortir').hidden=!jeu};
+const montre=id=>{fermerThemes(false);for(const s of['titre','entrer','salon'])$(s).hidden=s!==id;const jeu=!id;$('ecran').hidden=$('pupitre').hidden=$('joueurs').hidden=$('sortir').hidden=!jeu};
 
 /* ---------- Entrer dans une salle ---------- */
 // Gardé sur le téléphone : l'app fermée puis rouverte retrouve sa place et son score
@@ -79,9 +79,10 @@ function afficherSalon(){const m=salle, hote=m.hote===m.toi, n=m.joueurs.length;
  $('presents').classList.toggle('serre',n>4);
  $('presents').replaceChildren(...J.map((j,i)=>{const e=document.createElement('li'),p=document.createElement('small');e.style.setProperty('--k',j.k);e.textContent=j.n+(i?'':' (toi)');e.className=[j.vocal&&'vocal',j.cause&&'cause',j.sourd&&'sourd'].filter(Boolean).join(' ');p.textContent=(j.sourd?'voix coupée':j.liaison?'connexion…':j.micro?'micro ouvert':j.vocal?'écoute':j.hote?'mène la partie':'prêt')+(j.s?`, ${j.s} pts`:'');e.append(p);return e}));
  const b=$('buzzerSalon');for(const o of b.options){const x=J.find((j,i)=>i&&j.buzzer===o.value);o.disabled=!!x;o.textContent=BUZZERS.NOMS[o.value]+(x?` (${x.n})`:'')}b.value=BUZZERS.connu(J[0].buzzer)?J[0].buzzer:monBuzzer();
- $('choixHote').hidden=$('lancer').hidden=!hote;$('lieu').value=m.lieu;$('longueur').value=m.longueur;$('lancer').disabled=n<2;
+ $('choixHote').hidden=$('lancer').hidden=!hote;$('lieu').value=m.lieu;$('longueur').value=m.longueur;$('themesSalon').textContent=TIRAGE.nomThemes(m.themes??[]);$('themesSalon').disabled=!hote;if(!hote)fermerThemes(false);$('lancer').disabled=n<2;
  $('etatSalon').textContent=n<2?'Il faut au moins deux joueurs. Donne le code ou fais scanner l’image.':hote?`${n} joueurs. Tu peux lancer.`:`${nomme2(m.hote)} lance la partie.`}
 for(const id of['lieu','longueur'])$(id).onchange=()=>envoyer({t:'reglages',lieu:$('lieu').value,longueur:+$('longueur').value});
+$('themesSalon').onclick=()=>choisirThemes(salle.themes??[],l=>envoyer({t:'reglages',themes:l}));
 $('lancer').onclick=()=>{ouvreSon();envoyer({t:'lancer'})};
 $('partager').onclick=async()=>{const b=$('partager');try{if(navigator.share)await navigator.share({title:'Kikibuzz',text:`Rejoins ma partie de Kikibuzz, code ${code}`,url:location.href});else{await navigator.clipboard.writeText(location.href);b.textContent='Lien copié';setTimeout(()=>{b.textContent='Inviter avec un lien'},2000)}}catch{}};
 

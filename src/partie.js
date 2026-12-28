@@ -37,8 +37,9 @@ export function creerHorloge({ lire = () => Date.now(), poser = setTimeout, reti
 
 export class Partie {
   // joueurs() : tous les joueurs de la salle, dans l'ordre d'arrivée : {id, nom, score, present}
-  constructor({ joueurs, diffuser, longueur = 5, vues = [], hasard = Math.random, horloge = creerHorloge() }) {
+  constructor({ joueurs, diffuser, longueur = 5, vues = [], themes = [], hasard = Math.random, horloge = creerHorloge() }) {
     Object.assign(this, { joueurs, diffuser, longueur, hasard, horloge });
+    this.themes = themes; // thèmes choisis par l'hôte ; vide : tous
     this.vues = vues; // clés des questions déjà vues par les joueurs, la plus récente en dernier
     this.numero = 0;
     this.finie = false;
@@ -54,7 +55,7 @@ export class Partie {
   mot(cat) { const m = this.tire(MOTS[cat].filter(x => x !== this.dernier)); this.dernier = m; return m; }
 
   pioche(type) {
-    const c = TIRAGE.choisir(type, this.vues, this.hasard);
+    const c = TIRAGE.choisir(type, this.vues, this.hasard, this.themes);
     this.vues = TIRAGE.retenir(this.vues, c);
     const [q, bonne, ...autres] = TIRAGE.question(c), r = this.melange([bonne, ...autres]);
     return { c, q, r, b: r.indexOf(bonne) };
